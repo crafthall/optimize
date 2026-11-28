@@ -6,11 +6,14 @@
       "vitest/importMeta",
       "node",
       "vitest"
-    ]
+    ],
+    "resolveJsonModule": true
   },
   "include": [
     "vitest.config.mts",
-    "tests/**/*.ts"
+    "tests/**/*.ts",
+    "test-kit/**/*.ts",
+    "test-kit/**/*.json"
   ],
   "references": [
     {

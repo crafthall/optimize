@@ -37,7 +37,7 @@ describe('npm package @crafthall/optimize (packed tarball, clean HOME)', () => {
   it('the tarball holds exactly the bundle, README, LICENSE, notices and package.json', () => {
     expect(packed.files).toEqual(['LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.md', `dist/${BIN_NAME}.mjs`, 'package.json']);
     const pkg = JSON.parse(readFileSync(join(packed.unpacked, 'package.json'), 'utf8'));
-    expect(pkg).toMatchObject({ name: NPM_NAME, version: '0.1.0', license: 'MIT', homepage: 'https://crafthall.dev' });
+    expect(pkg).toMatchObject({ name: NPM_NAME, version: DISPLAY_VERSION.split(' ')[0], license: 'MIT', homepage: 'https://crafthall.dev' });
     expect(pkg.dependencies ?? {}).toEqual({});
     expect(readFileSync(join(packed.unpacked, 'LICENSE'), 'utf8')).toMatch(/^MIT License\n\nCopyright \(c\) 2026 \S/);
   });

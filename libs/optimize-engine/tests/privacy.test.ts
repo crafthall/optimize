@@ -164,8 +164,18 @@ describe('record builders', () => {
 // Property (R0-15 / legal note §1): whatever sensitive material reaches the builders – prompt text full of secrets, paths
 // under the user's home, user, host, git identity and branch names – a record the helpers return never contains it.
 // Either the builder stores only hashes and repo-relative paths, or it refuses with a privacy or schema error.
+// The generators are collision-free: an assertion of "the text does not contain <sensitive>" is only a leak
+// check when the sensitive value cannot appear in the record by chance. With the old shapes it could, and the
+// property failed without a leak: a hex-only user name ("deadbe") inside a content hash, a user name inside a
+// generated repo path segment, a stop word as git last name (not an identity by design), or filler words
+// joined by "-" that look like an `sk-` key (the guard rightly refuses that prompt path). So:
+//   - identity tokens have two digits after three letters g–z ([g-z]{3,6}[0-9]{2}[g-z]{0,4}, e.g. "jsmith42"): no
+//     hash (hex), no stop word, no fixed sample string and no generated path can contain them (checked below);
+//   - generated repo paths and file names have no digits, and file names join words with "." (no secret shape).
+// Letter-only real names are covered by the whole-token property above.
 describe('property: no record built by the helpers leaks private data', () => {
-  const token = fc.stringMatching(/^[a-z][a-z0-9]{4,11}$/);
+  const IDENTITY_SHAPE = /[g-z]{3}[0-9]{2}/;
+  const token = fc.stringMatching(/^[g-z]{3,6}[0-9]{2}[g-z]{0,4}$/);
   const secret = fc.oneof(
     fc.stringMatching(/^[A-Za-z0-9_-]{24,40}$/).map((s) => `sk-ant-api03-${s}`),
     fc.stringMatching(/^[A-Za-z0-9]{36}$/).map((s) => `ghp_${s}`),
@@ -173,9 +183,45 @@ describe('property: no record built by the helpers leaks private data', () => {
   );
   const env = fc.record({ user: token, host: token.map((h) => `${h}-host`), branch: token.map((b) => `feature/${b}-ticket`), gitName: token, gitLast: token, secret });
   const words = fc.array(fc.stringMatching(/^[a-z]{1,8}$/), { maxLength: 6 }).map((w) => w.join(' '));
+  const relPath = fc.stringMatching(/^[a-z_-]{1,10}(\/[a-z_.-]{1,10}){0,3}$/);
+
+  /**
+   * fc.assert whose failure message names the seed, the replay path and the counterexample in its first line:
+   * the release prints only "<test>: <first error line>" of a failed test, which for fast-check's own message is
+   * "Property failed after N tests" – nothing to reproduce from. fast-check's full report follows.
+   */
+  const assertProperty = <T extends unknown[]>(property: fc.IProperty<T>, numRuns: number) =>
+    fc.assert(property, {
+      numRuns,
+      reporter: (d) => {
+        if (!d.failed) return;
+        const cause = d.errorInstance instanceof Error ? d.errorInstance.message.split('\n')[0] : String(d.errorInstance);
+        throw new Error(`property failed: seed ${d.seed}, path "${d.counterexamplePath}", counterexample ${fc.stringify(d.counterexample)}: ${cause}\n\n${fc.defaultReportMessage(d)}`);
+      },
+    });
+
+  it('the identity shape cannot occur in a record built from the samples or in a generated path (no chance collision)', () => {
+    expect(serializeRecord(createComparisonRecord(comparisonInput()))).not.toMatch(IDENTITY_SHAPE);
+    expect(serializeRecord(createFixture(fixtureInput()))).not.toMatch(IDENTITY_SHAPE);
+    fc.assert(fc.property(fc.array(relPath), words, (rel, filler) => !IDENTITY_SHAPE.test(rel.join('/') + filler)));
+    fc.assert(fc.property(token, (t) => IDENTITY_SHAPE.test(t) && !IDENTITY_STOP_WORDS.has(t) && identityTokens([t]).length === 1));
+  });
+
+  it('a failing property names its seed, path and counterexample in the first line', () => {
+    const err = (() => {
+      try {
+        assertProperty(fc.property(fc.integer({ min: 5, max: 5 }), (n) => expect(n).toBe(4)), 10);
+      } catch (e) {
+        return e as Error;
+      }
+      return null;
+    })();
+    expect(err?.message.split('\n')[0]).toMatch(/^property failed: seed -?\d+, path "[\d:]+", counterexample \[5\]: expected 5 to be 4/);
+    expect(err?.message).toContain('Counterexample: [5]');
+  });
 
   it('fixtures', () => {
-    fc.assert(
+    assertProperty(
       fc.property(env, words, fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), (e, filler, secretInCheck, pathInCheck, outsidePrompt, nameInCheck) => {
         const repoRoot = `/Users/${e.user}/code/${e.host}-repo`;
         const sensitive = [e.secret, e.user, e.host, e.branch, `${e.gitName}@${e.host}.example`, `/Users/${e.user}`, e.gitLast];
@@ -184,7 +230,7 @@ describe('property: no record built by the helpers leaks private data', () => {
         let record;
         try {
           record = createFixture(
-            { ...fixtureInput(), repoRoot, promptText, promptFile: outsidePrompt ? `/Users/${e.user}/prompt.md` : `${repoRoot}/p/${filler.replace(/ /g, '-') || 'p'}.md`, check },
+            { ...fixtureInput(), repoRoot, promptText, promptFile: outsidePrompt ? `/Users/${e.user}/prompt.md` : `${repoRoot}/p/${filler.replace(/ /g, '.') || 'p'}.md`, check },
             { identities: [e.user, e.host, e.branch, `${e.gitName} ${e.gitLast}`] },
           );
         } catch (err) {
@@ -196,13 +242,13 @@ describe('property: no record built by the helpers leaks private data', () => {
         for (const s of sensitive) expect(text).not.toContain(s);
         expect(validateRecord(record)).toEqual([]);
       }),
-      { numRuns: 400 },
+      400,
     );
   });
 
   it('comparison records', () => {
-    fc.assert(
-      fc.property(env, fc.array(fc.stringMatching(/^[a-z0-9_-]{1,10}(\/[a-z0-9_.-]{1,10}){0,3}$/), { maxLength: 8 }), (e, rel) => {
+    assertProperty(
+      fc.property(env, fc.array(relPath, { maxLength: 8 }), (e, rel) => {
         const repoRoot = `/home/${e.user}/${e.host}/repo`;
         const sensitive = [e.secret, e.user, e.host, e.branch, `/home/${e.user}`];
         const record = createComparisonRecord(
@@ -218,7 +264,7 @@ describe('property: no record built by the helpers leaks private data', () => {
         expect(record.change.changedFiles.every((p) => !p.startsWith('/') && !p.split('/').includes('..'))).toBe(true);
         expect(validateRecord(record)).toEqual([]);
       }),
-      { numRuns: 300 },
+      300,
     );
   });
 });

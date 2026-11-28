@@ -7,6 +7,7 @@
   "description": "Crafthall Optimize engine: record schema v1 (fixtures and comparison records), its validator, the privacy guard and typed read/write helpers for the local store. Pure TypeScript, no dependencies, no I/O of its own (the store helpers take a file port), no network code. One engine, two shells (the CLI and the Claude Code plugin).",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -17,6 +18,11 @@
       "types": "./src/brand.ts",
       "import": "./src/brand.ts",
       "default": "./src/brand.ts"
+    },
+    "./test-kit": {
+      "types": "./test-kit/record-arb.ts",
+      "import": "./test-kit/record-arb.ts",
+      "default": "./test-kit/record-arb.ts"
     },
     "./schema/record-v1.schema.json": "./schema/record-v1.schema.json",
     "./package.json": "./package.json"

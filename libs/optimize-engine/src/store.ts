@@ -125,7 +125,7 @@ export const listFixtures = (fs: StoreFs, repoRoot: string): string[] =>
 
 export const configPath = (repoRoot: string): string => `${storeLayout(repoRoot).root}/config.json`;
 
-function readConfig(fs: StoreFs, repoRoot: string): Record<string, unknown> {
+function readConfig(fs: Pick<StoreFs, 'readText'>, repoRoot: string): Record<string, unknown> {
   const text = fs.readText(configPath(repoRoot));
   if (text === undefined) return {};
   try {
@@ -137,7 +137,7 @@ function readConfig(fs: StoreFs, repoRoot: string): Record<string, unknown> {
 }
 
 /** The stored billing mode, or null when unset or unreadable. */
-export function readBilling(fs: StoreFs, repoRoot: string): BillingMode | null {
+export function readBilling(fs: Pick<StoreFs, 'readText'>, repoRoot: string): BillingMode | null {
   const v = readConfig(fs, repoRoot).billing;
   return isBillingMode(v) ? v : null;
 }

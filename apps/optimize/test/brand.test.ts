@@ -24,11 +24,15 @@ describe('brand module (R1-01)', () => {
       commandPrefix: '/crafthall-optimize:',
       npmName: '@crafthall/optimize',
       binName: 'crafthall-optimize',
-      version: '0.1.0',
+      // The Crafthall train version (root package.json crafthall.version, npm run crafthall:version).
+      version: pkg.version,
       releaseLabel: 'beta',
     });
     expect(brand.COMMAND_PREFIX).toBe(`/${brand.PLUGIN_ID}:`);
-    expect(brand.DISPLAY_VERSION).toBe('0.1.0 beta');
+    expect(brand.DISPLAY_VERSION).toBe(`${pkg.version} beta`);
+    // In the monorepo the root holds the train version; the standalone export's root has none.
+    const train = JSON.parse(readFileSync(join(APP, '..', '..', 'package.json'), 'utf8')).crafthall?.version;
+    if (train !== undefined) expect(pkg.version).toBe(train);
   });
 
   it('no public id contains "claude" or "anthropic" (case-insensitive)', () => {

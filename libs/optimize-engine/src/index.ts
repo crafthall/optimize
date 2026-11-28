@@ -257,3 +257,17 @@ export {
   type UsageSession,
   type TokenUsageInput,
 } from './token-usage';
+export {
+  STORE_READ_FORMAT,
+  MAX_READ_RECORDS,
+  schemaSupport,
+  updateMessage,
+  comparisonSummary,
+  readEntry,
+  readStore,
+  type ReadStoreFs,
+  type RunRow,
+  type ComparisonSummary,
+  type StoreEntry,
+  type StoreRead,
+} from './reader';

@@ -1,0 +1,569 @@
+[
+  {
+    "kind": "comparison",
+    "versions": {
+      "optimize": "0.1.0",
+      "claudeCode": "2.1.332 (Claude Code)",
+      "model": "claude-sonnet-5-5"
+    },
+    "hashes": {
+      "config": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "diff": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "pluginList": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "fixtures": [
+      {
+        "name": "task-1",
+        "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "promptHash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "arms": [
+      {
+        "arm": "baseline",
+        "configHash": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      {
+        "arm": "changed",
+        "configHash": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    ],
+    "plan": {
+      "runsPerArm": 4,
+      "cv": 0.3,
+      "mde": 0.4,
+      "expectedCostUsd": 3.2,
+      "maxRuns": 60,
+      "maxBudgetUsdPerRun": 0.5
+    },
+    "exclusions": [],
+    "schemaVersion": "1.0.0",
+    "id": "20261120T090000Z-0a0a0a0a",
+    "createdAt": "2026-11-20T09:00:00Z",
+    "status": "complete",
+    "change": {
+      "changedFiles": [
+        "CLAUDE.md"
+      ]
+    },
+    "runs": [
+      {
+        "seq": 0,
+        "fixture": "task-1",
+        "arm": "baseline",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 900,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 180000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.4,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 1,
+        "fixture": "task-1",
+        "arm": "changed",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 901,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 181000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.3,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 2,
+        "fixture": "task-1",
+        "arm": "baseline",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 902,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 182000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.42000000000000004,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 3,
+        "fixture": "task-1",
+        "arm": "changed",
+        "oracleExitCode": 1,
+        "metrics": {
+          "inputTokens": 903,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 183000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.312,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      }
+    ],
+    "result": {
+      "costRatio": 0.74,
+      "ci95": [
+        0.66,
+        0.83
+      ],
+      "passes": {
+        "baseline": {
+          "passed": 2,
+          "total": 2
+        },
+        "changed": {
+          "passed": 1,
+          "total": 2
+        }
+      }
+    },
+    "verdict": {
+      "code": "measured-saving",
+      "text": "stored text of an older version"
+    }
+  },
+  {
+    "kind": "comparison",
+    "versions": {
+      "optimize": "0.1.0",
+      "claudeCode": "2.1.332 (Claude Code)",
+      "model": "claude-sonnet-5-5"
+    },
+    "hashes": {
+      "config": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "diff": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "pluginList": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "fixtures": [
+      {
+        "name": "task-1",
+        "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "promptHash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "arms": [
+      {
+        "arm": "baseline",
+        "configHash": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      {
+        "arm": "changed",
+        "configHash": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    ],
+    "plan": {
+      "runsPerArm": 4,
+      "cv": 0.3,
+      "mde": 0.4,
+      "expectedCostUsd": 3.2,
+      "maxRuns": 60,
+      "maxBudgetUsdPerRun": 0.5
+    },
+    "exclusions": [],
+    "schemaVersion": "1.2.0",
+    "id": "20261124T101500Z-1b1b1b1b",
+    "createdAt": "2026-11-24T10:15:00Z",
+    "status": "complete",
+    "auth": "api-key",
+    "labels": {
+      "billing": "api",
+      "measurementCost": "api-billing",
+      "saving": "api-billing"
+    },
+    "change": {
+      "changedFiles": [
+        ".claude/agents/reviewer.md"
+      ]
+    },
+    "runs": [
+      {
+        "seq": 0,
+        "fixture": "task-1",
+        "arm": "baseline",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 900,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 180000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.4,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 1,
+        "fixture": "task-1",
+        "arm": "changed",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 901,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 181000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.38,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 2,
+        "fixture": "task-1",
+        "arm": "baseline",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 902,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 182000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.42000000000000004,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 3,
+        "fixture": "task-1",
+        "arm": "changed",
+        "oracleExitCode": 1,
+        "metrics": {
+          "inputTokens": 903,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 183000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.3952,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      }
+    ],
+    "result": {
+      "costRatio": 0.95,
+      "ci95": [
+        0.81,
+        1.12
+      ],
+      "passes": {
+        "baseline": {
+          "passed": 2,
+          "total": 2
+        },
+        "changed": {
+          "passed": 1,
+          "total": 2
+        }
+      }
+    },
+    "verdict": {
+      "code": "not-enough-evidence",
+      "text": "Not enough evidence"
+    }
+  },
+  {
+    "kind": "comparison",
+    "versions": {
+      "optimize": "0.1.0",
+      "claudeCode": "2.1.332 (Claude Code)",
+      "model": "claude-sonnet-5-5"
+    },
+    "hashes": {
+      "config": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "diff": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "pluginList": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "fixtures": [
+      {
+        "name": "task-1",
+        "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "promptHash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "arms": [
+      {
+        "arm": "baseline",
+        "configHash": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      {
+        "arm": "changed",
+        "configHash": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    ],
+    "plan": {
+      "runsPerArm": 4,
+      "cv": 0.3,
+      "mde": 0.4,
+      "expectedCostUsd": 3.2,
+      "maxRuns": 60,
+      "maxBudgetUsdPerRun": 0.5
+    },
+    "exclusions": [
+      {
+        "seq": 3,
+        "reason": "timeout"
+      }
+    ],
+    "schemaVersion": "1.4.0",
+    "id": "20261125T140000Z-2c2c2c2c",
+    "createdAt": "2026-11-25T14:00:00Z",
+    "status": "incomplete",
+    "stop": "interrupted",
+    "auth": "subscription",
+    "labels": {
+      "billing": "subscription",
+      "measurementCost": "subscription-capacity",
+      "saving": "subscription-capacity"
+    },
+    "change": {
+      "changedFiles": [
+        ".claude/skills/release-check/SKILL.md",
+        ".claude/skills/release-check/checklist.md"
+      ]
+    },
+    "runs": [
+      {
+        "seq": 0,
+        "fixture": "task-1",
+        "arm": "baseline",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 900,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 180000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.5,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 1,
+        "fixture": "task-1",
+        "arm": "changed",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 901,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 181000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.2,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 2,
+        "fixture": "task-1",
+        "arm": "baseline",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 902,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 182000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.525,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 3,
+        "fixture": "task-1",
+        "arm": "changed",
+        "oracleExitCode": 1,
+        "metrics": {
+          "inputTokens": 903,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 183000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.20800000000000002,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      }
+    ],
+    "result": {
+      "costRatio": 0.41,
+      "ci95": [
+        0.35,
+        0.5
+      ],
+      "passes": {
+        "baseline": {
+          "passed": 2,
+          "total": 2
+        },
+        "changed": {
+          "passed": 1,
+          "total": 1
+        }
+      }
+    },
+    "verdict": {
+      "code": "likely-saving",
+      "text": "Likely saving"
+    }
+  },
+  {
+    "kind": "comparison",
+    "versions": {
+      "optimize": "0.1.0",
+      "claudeCode": "2.1.332 (Claude Code)",
+      "model": "claude-sonnet-5-5"
+    },
+    "hashes": {
+      "config": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "diff": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "pluginList": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "fixtures": [
+      {
+        "name": "task-1",
+        "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "promptHash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "arms": [
+      {
+        "arm": "baseline",
+        "configHash": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      {
+        "arm": "changed",
+        "configHash": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    ],
+    "plan": {
+      "runsPerArm": 4,
+      "cv": 0.3,
+      "mde": 0.4,
+      "expectedCostUsd": 3.2,
+      "maxRuns": 60,
+      "maxBudgetUsdPerRun": 0.5
+    },
+    "exclusions": [],
+    "schemaVersion": "1.5.0",
+    "id": "20261126T081000Z-3d3d3d3d",
+    "createdAt": "2026-11-26T08:10:00Z",
+    "status": "complete",
+    "metric": "tokens",
+    "auth": "subscription",
+    "labels": {
+      "billing": "credits",
+      "measurementCost": "usage-credits",
+      "saving": "usage-credits"
+    },
+    "change": {
+      "changedFiles": [
+        ".claude/agents/reviewer.md",
+        "docs/notes.md"
+      ]
+    },
+    "runs": [
+      {
+        "seq": 0,
+        "fixture": "task-1",
+        "arm": "baseline",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 900,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 180000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.4,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 1,
+        "fixture": "task-1",
+        "arm": "changed",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 901,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 181000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.3,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 2,
+        "fixture": "task-1",
+        "arm": "baseline",
+        "oracleExitCode": 0,
+        "metrics": {
+          "inputTokens": 902,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 182000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.42000000000000004,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      },
+      {
+        "seq": 3,
+        "fixture": "task-1",
+        "arm": "changed",
+        "oracleExitCode": 1,
+        "metrics": {
+          "inputTokens": 903,
+          "cacheCreation5mTokens": 0,
+          "cacheCreation1hTokens": 20000,
+          "cacheReadTokens": 183000,
+          "outputTokens": 3000,
+          "totalCostUsd": 0.312,
+          "durationApiMs": 50000,
+          "model": "claude-sonnet-5-5"
+        }
+      }
+    ],
+    "result": {
+      "costRatio": 0.87,
+      "ci95": [
+        0.8,
+        0.95
+      ],
+      "passes": {
+        "baseline": {
+          "passed": 2,
+          "total": 2
+        },
+        "changed": {
+          "passed": 1,
+          "total": 2
+        }
+      }
+    },
+    "verdict": {
+      "code": "likely-saving",
+      "text": "Likely saving"
+    }
+  }
+]

@@ -2,7 +2,7 @@
 
 Count the tokens your Claude Code sessions use, get a ranked list of fixes to try, and measure whether one setup change actually changed token use (or, on per-token billing, cost) while your own tasks still pass.
 
-Version 0.1.0, beta. Free, MIT licence. Runs on your machine; works with or without Crafthall HQ.
+Version 0.4.0, beta. Free, MIT licence. Runs on your machine; works with or without Crafthall HQ.
 
 ## What it does
 
@@ -178,9 +178,13 @@ Optimize never stores prompt text, tool output, file content, secrets, credentia
 - **Plugin commands put their output into your conversation.** When you run an Optimize command from the Claude Code plugin, what it prints (token totals, model ids, session ids, `file:line` evidence, fixture names) becomes part of that Claude Code conversation and is sent to Anthropic, or to your cloud provider, like everything else in the session. Run from a terminal, the output stays on your screen.
 - To share a result, use `report --redact`, and check the copy before you share it.
 
+**In Crafthall HQ**
+
+If you also use Crafthall HQ (the `crafthall-hq` plugin in the same marketplace), its local dashboard (`/crafthall-hq:open`) has an **Optimize** tab that lists the comparison records of this repository and shows each one with the same verdict, labels and report as `report`. HQ only reads `.crafthall/optimize/records/` on your machine: it does not change the records, run comparisons or send them anywhere. Optimize works the same without HQ.
+
 ## Limits
 
-- **Beta.** Version 0.1.0; commands and output may change.
+- **Beta.** Version 0.4.0; commands and output may change.
 - **Small effects need many runs.** A short comparison detects only large changes; smaller ones come back as "not enough evidence". The plan shows the smallest change your plan can detect before anything runs.
 - **Token counts are not a bill.** They come from Claude Code's own records. The token metric adds input, cache write, cache read and output tokens at equal weight. Anthropic does not publish how subscription or credit limits weigh these kinds, so a lower token count does not tell you exactly how much plan capacity you get back.
 - **The estimates in `usage` overlap and are rough.** The checks overlap, so their shares do not add up; some count too little (MCP tool lists, the system prompt) and some may count too much (compacted output). Only `compare` measures.
