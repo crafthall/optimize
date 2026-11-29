@@ -58,8 +58,16 @@ describe('plugin commands', () => {
   it.each(PLUGIN_COMMANDS)('%s runs the bundled CLI in plugin mode in exactly one !-line, exit code always printed', (name) => {
     const c = readCommand(name);
     expect(c.frontmatter.description).toMatch(new RegExp(`^${PRODUCT_NAME} – `));
-    expect(c.frontmatter['allowed-tools']).toBe('Bash(node:*), Read');
+    expect(c.frontmatter['allowed-tools']).toBe('Bash(node:*), Bash(echo:*), Read');
     expect(c.bang).toEqual([`node "\${CLAUDE_PLUGIN_ROOT}/${PLUGIN_BUNDLE_PATH}" ${PLUGIN_FLAG} ${CLI_COMMAND[name]} $ARGUMENTS 2>&1; echo "${BIN_NAME} exit code: $?"`]);
+  });
+
+  // Claude Code 2.1.332 in -p mode refuses the `; echo …` part of a shell line that `Bash(node:*)` alone allows ("This
+  // Bash command contains multiple operations") and prompts interactively: every command that echoes lists Bash(echo:*).
+  it('every command whose shell line contains `; echo` lists Bash(echo:*) in allowed-tools', () => {
+    const echoing = commands.filter((c) => [...c.bang, ...c.bashBlocks].some((l) => l.includes('; echo')));
+    expect(echoing.map((c) => c.name).sort()).toEqual([...PLUGIN_COMMANDS].sort());
+    for (const c of echoing) expect(`${c.name}: ${c.frontmatter['allowed-tools']?.split(/,\s*/).includes('Bash(echo:*)')}`).toBe(`${c.name}: true`);
   });
 
   it.each(PLUGIN_COMMANDS)('%s tells Claude to answer with the verdict line first', (name) => {

@@ -62,6 +62,13 @@ export const KEY_SET_IN_SUBSCRIPTION = `Warning: ${API_KEY_ENV} is set in your e
  * API account pays for (legal note §2.2 item 2), so a spending run refuses (exit 3) before the plan and any run.
  */
 export const KEY_SET_REFUSAL = `${KEY_SET_IN_SUBSCRIPTION} Refused: unset the key or use --auth api-key.`;
+/**
+ *: with billing set to subscription or credits, the default `--auth api-key` still bills the runs to the user's
+ * API key, so the plan's cost line rightly says "API billing" – which read as a wrong label. Printed above the plan
+ * block so the user sees why, and how to run on the plan instead. The labels themselves are unchanged (R0-11).
+ */
+export const API_KEY_RUNS_NOTE = (billing: 'subscription' | 'credits'): string =>
+  `Note: your billing mode is ${billing}, but these runs use --auth api-key (the default), so their cost is billed to your ${API_KEY_ENV} and labelled API billing. Add --auth subscription to run them on your own Claude login.`;
 
 /**
  * The argv of one `claude -p` run – the one place that builds it. `api-key` (default) adds `--bare`: Claude Code then
@@ -244,7 +251,7 @@ export const compare: Handler = (args, io, deps) =>
     if (auth === 'subscription') {
       planOut(`Auth: your own Claude login (--auth subscription). ${SUBSCRIPTION_NOTICE}`);
       if (deps.hasEnv(API_KEY_ENV)) planOut(KEY_SET_IN_SUBSCRIPTION);
-    }
+    } else if (billing === 'subscription' || billing === 'credits') planOut(API_KEY_RUNS_NOTE(billing));
     const configuredModels = { baseline: armModel(configured.baseline), changed: armModel(configured.changed) };
     for (const l of formatPlan(plan, { fixtures: fixtures.length, runsPerTask, maxRuns, labels, configuredModels, metric })) planOut(l);
     if (values['plan-only']) {

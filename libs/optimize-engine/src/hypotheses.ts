@@ -9,6 +9,7 @@
 
 import { COMPARE_DEFAULTS } from './compare';
 import { ESTIMATED_NOT_MEASURABLE, ESTIMATED_NOT_MEASURED, MEASURING_QUALIFIER } from './labels';
+import { isAlwaysLoadedPath } from './context-cost';
 import { CHARS_PER_TOKEN, DEFAULT_MODEL_WEIGHTS, modelWeights, tokensFromChars } from './model-weights';
 import { findPrivacyLeaks, identityTokens, SECRET_PATTERNS, toRepoRelativePath } from './privacy';
 import { DEFAULT_CV, minimumDetectableEffectT, planDegreesOfFreedom } from './stats';
@@ -199,8 +200,8 @@ const parseJson = (text: string): Record<string, unknown> | null => {
 const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json'];
 const isMarkdown = (p: string): boolean => /\.md$/i.test(p);
 /** Files Claude Code loads into every request: root CLAUDE.md files and rules without `paths:` frontmatter. */
-const isAlwaysLoaded = (f: ConfigFile): boolean =>
-  /^(?:CLAUDE\.md|CLAUDE\.local\.md|\.claude\/CLAUDE\.md)$/.test(f.path) || (/^\.claude\/rules\/.+\.md$/.test(f.path) && !frontmatter(f.text).has('paths'));
+// One classification with the startup-context estimator (./context-cost).
+const isAlwaysLoaded = (f: ConfigFile): boolean => isAlwaysLoadedPath(f.path, f.text);
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._\-[\]]{0,63}$/;
 
 // ---------------------------------------------------------------------------------------------------------------

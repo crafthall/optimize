@@ -19,6 +19,11 @@
       "import": "./src/brand.ts",
       "default": "./src/brand.ts"
     },
+    "./context-cost": {
+      "types": "./src/context-cost.ts",
+      "import": "./src/context-cost.ts",
+      "default": "./src/context-cost.ts"
+    },
     "./test-kit": {
       "types": "./test-kit/record-arb.ts",
       "import": "./test-kit/record-arb.ts",

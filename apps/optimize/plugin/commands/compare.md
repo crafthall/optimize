@@ -1,7 +1,7 @@
 ---
 description: Crafthall Optimize – paired before/after of one change; shows the plan and expected cost first and runs only after you confirm
 argument-hint: "--change <patch-file> [--fixtures <a,b,c>] [--runs-per-arm <n>] [--max-runs <n>] [--max-budget-usd <n>] [--monthly-volume <usd>] [--auth <api-key|subscription>] [--metric <tokens|cost>] [--trust-fixture-config] [--force] [--json]"
-allowed-tools: Bash(node:*), Read
+allowed-tools: Bash(node:*), Bash(echo:*), Read
 disable-model-invocation: true
 ---
 

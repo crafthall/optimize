@@ -2,7 +2,7 @@
 
 Count the tokens your Claude Code sessions use, get a ranked list of fixes to try, and measure whether one setup change actually changed token use (or, on per-token billing, cost) while your own tasks still pass.
 
-Version 0.4.0, beta. Free, MIT licence. Runs on your machine; works with or without Crafthall HQ.
+Version 0.5.0, beta. Free, MIT licence. Runs on your machine; works with or without Crafthall HQ.
 
 ## What it does
 
@@ -184,7 +184,7 @@ If you also use Crafthall HQ (the `crafthall-hq` plugin in the same marketplace)
 
 ## Limits
 
-- **Beta.** Version 0.4.0; commands and output may change.
+- **Beta.** Version 0.5.0; commands and output may change.
 - **Small effects need many runs.** A short comparison detects only large changes; smaller ones come back as "not enough evidence". The plan shows the smallest change your plan can detect before anything runs.
 - **Token counts are not a bill.** They come from Claude Code's own records. The token metric adds input, cache write, cache read and output tokens at equal weight. Anthropic does not publish how subscription or credit limits weigh these kinds, so a lower token count does not tell you exactly how much plan capacity you get back.
 - **The estimates in `usage` overlap and are rough.** The checks overlap, so their shares do not add up; some count too little (MCP tool lists, the system prompt) and some may count too much (compacted output). Only `compare` measures.

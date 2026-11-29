@@ -13,8 +13,9 @@
 // are the weights the engine used before per-model weights existed (read 0.1x, chars ÷ 4 with no factor), so a session
 // with no model information ranks exactly as before.
 
-/** Characters per token of the older tokenizer (rule of thumb; an estimate). */
-export const CHARS_PER_TOKEN = 4;
+/** Characters per token of the older tokenizer (rule of thumb; an estimate); defined once in ./context-cost. */
+import { CHARS_PER_TOKEN } from './context-cost';
+export { CHARS_PER_TOKEN };
 /** Tokens of the Opus 4.7+ tokenizer per token of the older one, for the same text. ESTIMATE: the documented ~30%. */
 export const NEW_TOKENIZER_FACTOR = 1.3;
 

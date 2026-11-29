@@ -195,6 +195,18 @@ export {
   type TranscriptStats,
 } from './transcripts';
 export {
+  estimateContextCost,
+  contextCostDelta,
+  contextCostLine,
+  formatContextDelta,
+  estimateTokens,
+  isAlwaysLoadedPath,
+  type ContextCost,
+  type ContextDelta,
+  type ContextContribution,
+  type ContextScope,
+} from './context-cost';
+export {
   CHARS_PER_TOKEN,
   NEW_TOKENIZER_FACTOR,
   DEFAULT_MODEL_WEIGHTS,

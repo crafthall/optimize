@@ -6,19 +6,21 @@
 // Claude Code plugin (R1-02): plugin/ gets a byte copy of the bundle (scripts/<bin>.mjs), LICENSE, README.md
 // and THIRD-PARTY-NOTICES.md (copies of the app's, git-ignored) and .claude-plugin/plugin.json from
 // src/plugin-manifest.ts (committed; test/plugin.test.ts checks it). No network, no Crafthall HQ code.
+// `--bundle-to <file>`: writes only the bundle, with the same options, to <file> and nothing else (no dist/,
+// no plugin/) – how the Crafthall HQ build takes a byte copy for the HQ plugin without touching this app's outputs.
 import { build } from 'esbuild';
 import { chmodSync, copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const APP = dirname(dirname(fileURLToPath(import.meta.url)));
 export const BUNDLE = join(APP, 'dist', 'crafthall-optimize.mjs');
 export const BUNDLE_INPUTS = join(APP, 'dist', 'bundle-inputs.json');
 
-rmSync(join(APP, 'dist'), { recursive: true, force: true });
-const result = await build({
+/** The CLI bundle's esbuild options (one place, so `--bundle-to` writes the same bytes as dist/). */
+const bundleOptions = (outfile) => ({
   entryPoints: [join(APP, 'src', 'main.ts')],
-  outfile: BUNDLE,
+  outfile,
   absWorkingDir: APP,
   bundle: true,
   platform: 'node',
@@ -29,6 +31,18 @@ const result = await build({
   logLevel: 'warning',
   metafile: true,
 });
+
+const bundleTo = process.argv.indexOf('--bundle-to');
+if (bundleTo > 0) {
+  if (!process.argv[bundleTo + 1]) throw new Error('usage: node scripts/build.mjs [--bundle-to <file>]');
+  const outfile = resolve(process.argv[bundleTo + 1]);
+  await build(bundleOptions(outfile));
+  chmodSync(outfile, 0o755);
+  process.exit(0);
+}
+
+rmSync(join(APP, 'dist'), { recursive: true, force: true });
+const result = await build(bundleOptions(BUNDLE));
 // Paths relative to the app folder, sorted, so the file does not depend on the checkout location.
 writeFileSync(BUNDLE_INPUTS, `${JSON.stringify(Object.keys(result.metafile.inputs).sort(), null, 2)}\n`);
 chmodSync(BUNDLE, 0o755);

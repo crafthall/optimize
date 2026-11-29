@@ -14,6 +14,7 @@ import fc from 'fast-check';
 import { afterAll, describe, expect, it } from 'vitest';
 import { validateRecord, type ComparisonRecordV1 } from '@crafthall/optimize-engine';
 import { e2ePath, runCli, writeStubClaude } from './e2e-path';
+import { API_KEY_RUNS_NOTE } from '../src/compare';
 
 const tmp = (p: string) => realpathSync(mkdtempSync(join(tmpdir(), p)));
 const home = tmp('optimize-cmp-home-');
@@ -261,5 +262,20 @@ describe('compare and report with the built binary and a stubbed claude', () => 
       expect(out).toMatch(/measurement cost: USD [\d.]+ .*\(subscription capacity/);
       expect(out).not.toMatch(/you saved|API billing|\bsav(e|ed|ing)s?\b[^\n]*(USD|\$)\s?\d/i);
     }
+  });
+
+  // (pilot §7): billing subscription + the default --auth api-key printed "(API billing …)" with no reason.
+  it('config set billing subscription + default --auth: the plan says why its cost is API billing; --auth subscription does not', () => {
+    expect(runBin('config', 'set', 'billing', 'subscription').status).toBe(0);
+    const r = runBin('compare', '--change', 'change.patch', '--runs-per-arm', '1', '--plan-only');
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/expected cost: .*\(API billing – /);
+    expect(r.stdout).toContain(API_KEY_RUNS_NOTE('subscription'));
+    const s = runBinEnv(withoutKey(), 'compare', '--change', 'change.patch', '--runs-per-arm', '1', '--plan-only', '--auth', 'subscription');
+    expect(s.status, s.stderr).toBe(0);
+    expect(s.stdout).toContain('(subscription capacity valued at API list price');
+    expect(s.stdout).not.toContain('Note: your billing mode is');
+    expect(runBin('config', 'set', 'billing', 'api').status).toBe(0);
+    expect(runBin('compare', '--change', 'change.patch', '--runs-per-arm', '1', '--plan-only').stdout).not.toContain('Note: your billing mode is');
   });
 });

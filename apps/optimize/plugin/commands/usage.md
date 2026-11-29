@@ -1,7 +1,7 @@
 ---
 description: Crafthall Optimize – count this repository's Claude Code token use (last 7 days by default) and rank fixes to try (estimated, not measured)
 argument-hint: "[--days <n>] [--read-transcripts <dir>] [--usage-file <file>] [--json]"
-allowed-tools: Bash(node:*), Read
+allowed-tools: Bash(node:*), Bash(echo:*), Read
 disable-model-invocation: true
 ---
 

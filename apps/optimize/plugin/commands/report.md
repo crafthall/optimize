@@ -1,7 +1,7 @@
 ---
 description: Crafthall Optimize – re-print a stored comparison record; --redact gives a share-safe copy
 argument-hint: "<record.json|id> [--redact] [--json]"
-allowed-tools: Bash(node:*), Read
+allowed-tools: Bash(node:*), Bash(echo:*), Read
 ---
 
 ## Crafthall Optimize output

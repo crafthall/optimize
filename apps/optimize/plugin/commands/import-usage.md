@@ -1,7 +1,7 @@
 ---
 description: Crafthall Optimize – ranked fixes from the /usage rows you saved to a file, plus checks of this repository's Claude Code config (estimated, not measured)
 argument-hint: "--usage-file <file> [--read-transcripts <dir>] [--json]"
-allowed-tools: Bash(node:*), Read
+allowed-tools: Bash(node:*), Bash(echo:*), Read
 disable-model-invocation: true
 ---
 
