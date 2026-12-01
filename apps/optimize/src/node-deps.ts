@@ -2,29 +2,16 @@
 // through node:fs, identities from node:os and git config. Makes no network call.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { closeSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, statSync } from 'node:fs';
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, hostname, tmpdir, userInfo } from 'node:os';
-import { join } from 'node:path';
-import { parseToolVersion } from '@crafthall/optimize-engine';
+import { dirname, join } from 'node:path';
+import { branchIdentities, parseToolVersion } from '@crafthall/optimize-engine';
 import { BIN_NAME } from './brand';
 import { EnvironmentError, InterruptedError, type CliDeps, type GitPort, type RunnerPort, type WorktreePort } from './deps';
 import { findRepoRoot, nodeStoreFs } from './node-store';
 
-/** Branch names that are no identity (blocking them would refuse every `npm test -- main.test.ts`). */
-const COMMON_BRANCHES = new Set(['main', 'master', 'trunk', 'develop', 'dev', 'HEAD']);
-
-/** Branch-type prefixes that name no person, ticket or customer. */
-const BRANCH_PREFIXES = new Set(['feature', 'feat', 'fix', 'bugfix', 'hotfix', 'release', 'chore', 'docs', 'refactor', 'test', 'tests', 'users', 'user']);
-
-/**
- * Identity strings of a branch name: the whole name and each `/`-segment that is not a branch-type prefix, so
- * `feature/acme-ticket-42` blocks both the full name and `acme-ticket-42`. Common trunk names block nothing.
- */
-export function branchIdentities(branch: string): string[] {
-  if (!branch || COMMON_BRANCHES.has(branch)) return [];
-  const segments = branch.split('/').filter((s) => s && !BRANCH_PREFIXES.has(s.toLowerCase()) && !COMMON_BRANCHES.has(s));
-  return [...new Set([branch, ...segments])];
-}
+// The branch identities live in the engine, so every shell blocks the same names (re-exported for the tests).
+export { branchIdentities };
 
 /** Signals that mean the user interrupted the comparison (Ctrl-C reaches the child too). */
 const INTERRUPTS = new Set(['SIGINT', 'SIGTERM']);
@@ -342,6 +329,18 @@ export function terminalAsk(question: string): string | null {
   }
 }
 
+/** Exclusive create (`wx`): the file system decides which of two racing processes claims the path. */
+export function createFileOnce(path: string, text: string): boolean {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  try {
+    writeFileSync(path, text, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    return true;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw e;
+  }
+}
+
 export const nodeDeps = (cwd: string = process.cwd(), options: NodeDepsOptions = {}): CliDeps => {
   // One interrupt state per CLI process: the trap records the signal and ends the running children.
   const interrupts = createInterruptControl();
@@ -376,6 +375,7 @@ export const nodeDeps = (cwd: string = process.cwd(), options: NodeDepsOptions =
     hasEnv: (name) => (process.env[name] ?? '') !== '',
     runner: createNodeRunner(interrupts),
     worktrees: options.gitTimeoutMs === undefined ? nodeWorktrees : createNodeWorktrees(options.gitTimeoutMs),
+    createOnce: createFileOnce,
     confirm: terminalConfirm,
     ask: terminalAsk,
     trapInterrupts: () => interrupts.trap(),

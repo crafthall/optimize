@@ -13,7 +13,8 @@
     "vitest.config.mts",
     "vitest.e2e.config.mts",
     "vitest.claude.config.mts",
-    "test/**/*.ts"
+    "test/**/*.ts",
+    "scripts/**/*.ts"
   ],
   "references": [
     {

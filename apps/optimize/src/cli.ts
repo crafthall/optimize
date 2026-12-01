@@ -42,7 +42,7 @@ export const versionLine = (): string => `${BIN_NAME} ${DISPLAY_VERSION} (record
 export function helpText(): string {
   const width = Math.max(...COMMANDS.map((c) => c.path.join(' ').length));
   return [
-    `${PRODUCT_NAME} – measure whether a change to your Claude Code setup saves cost while your tasks still pass.`,
+    `${PRODUCT_NAME} – measure whether a change to your Claude Code setup saves cost while your fixtures still pass.`,
     'Runs on this machine. Makes no network call of its own; the only traffic is your own `claude -p` runs during `compare`.',
     '',
     `Usage: ${BIN_NAME} <command> [options]`,
@@ -127,10 +127,10 @@ export function run(argv: readonly string[], io: Io, deps?: CliDeps): number | P
  *   - A plugin-started `compare` always stops at the plan (R0-08): `--plugin compare …` runs with `--plan-only` and
  *     drops any `--yes`, whatever the user typed. The spending run is a separate call, `--plugin --confirmed compare …`,
  *     which the plugin's compare command makes only after the user confirmed the plan in the chat; it is the only
- *     plugin form that passes `--yes`.
+ *     plugin form whose confirmation answers yes (: `--yes` itself no longer approves AI runs).
  */
 export const PLUGIN_FLAG = '--plugin';
-/** Second plugin-mode word: the user confirmed the plan in the chat, so `compare` may spend (adds `--yes`). */
+/** Second plugin-mode word: the user confirmed the plan in the chat, so `compare` may spend (its question answers yes). */
 export const CONFIRMED_FLAG = '--confirmed';
 
 /** The CLI argv a plugin-mode call runs, or a usage error message. Pure. */
@@ -142,9 +142,11 @@ export function pluginArgv(rest: readonly string[]): string[] | { error: string 
     if (confirmed) return { error: `${CONFIRMED_FLAG} applies to compare only` };
     return args;
   }
+  // The plugin's yes is the chat after the plan (`--confirmed`); a digest approval is for scripts only.
+  if (args.some((a) => /^--confirm-plan(=.*)?$/.test(a))) return { error: `--confirm-plan is for scripted runs; in Claude Code, confirm the plan in the chat` };
   // `--yes`, `--plan-only` and their `--flag=value` forms are dropped and set again by the plugin mode alone.
   const own = (a: string) => /^--(yes|plan-only)(=.*)?$/.test(a);
-  return ['compare', ...args.slice(1).filter((a) => !own(a)), confirmed ? '--yes' : '--plan-only'];
+  return ['compare', ...args.slice(1).filter((a) => !own(a)), ...(confirmed ? [] : ['--plan-only'])];
 }
 
 function pluginMain(rest: readonly string[], io: Io, deps?: CliDeps): number | Promise<number> {
@@ -158,7 +160,9 @@ function pluginMain(rest: readonly string[], io: Io, deps?: CliDeps): number | P
     for (const l of held) io.err(l);
     return code;
   };
-  const noTerminal: Partial<CliDeps> = { confirm: () => null, ask: () => null, readStdin: () => null };
+  // `--confirmed` is the user's yes, given in the chat after the plan and its AI disclosure were shown.
+  const confirmed = rest[0] === CONFIRMED_FLAG;
+  const noTerminal: Partial<CliDeps> = { confirm: () => (confirmed ? true : null), ask: () => null, readStdin: () => null };
   const code = main(argv, { out: io.out, err: (l) => held.push(l) }, deps && { ...deps, ...noTerminal });
   return typeof code === 'number' ? flush(code) : code.then(flush);
 }

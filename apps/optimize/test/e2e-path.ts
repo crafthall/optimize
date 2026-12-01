@@ -8,6 +8,7 @@ import { execFileSync, spawn, spawnSync, type ChildProcess, type SpawnSyncReturn
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export const BUNDLE = join(import.meta.dirname, '..', 'dist', 'crafthall-optimize.mjs');
 
@@ -18,6 +19,17 @@ const toolsDir = mkdtempSync(join(tmpdir(), 'optimize-e2e-tools-'));
 symlinkSync(process.execPath, join(toolsDir, 'node'));
 symlinkSync(execFileSync('/usr/bin/env', ['which', 'git'], { encoding: 'utf8' }).trim(), join(toolsDir, 'git'));
 process.on('exit', () => rmSync(toolsDir, { recursive: true, force: true }));
+
+/**
+ *: `--yes` no longer approves AI runs, and the E2E child has no terminal to answer "y" in. An argument equal to
+ * APPROVED is removed and replaced by a preload that sets main.ts's test seam `approveInTerminal`, as a user typing
+ * "y" at the confirmation would. Merges into the seam object, so it combines with another preload (gitTimeoutMs).
+ */
+export const APPROVED = '<e2e: approved in a terminal>';
+const approvePreload = join(toolsDir, 'approve-in-terminal.mjs');
+writeFileSync(approvePreload, "const k = Symbol.for('crafthall-optimize.test.node-deps-options');\nglobalThis[k] = { ...(globalThis[k] ?? {}), approveInTerminal: true };\n");
+const withApproval = (args: readonly string[], nodeArgs: readonly string[] = []): { args: string[]; nodeArgs: string[] } =>
+  args.includes(APPROVED) ? { args: args.filter((a) => a !== APPROVED), nodeArgs: [...nodeArgs, '--import', pathToFileURL(approvePreload).href] } : { args: [...args], nodeArgs: [...nodeArgs] };
 
 /** Real paths of the stub `claude` scripts this test file wrote; the only `claude` an E2E PATH may resolve to. */
 const stubs = new Set<string>();
@@ -73,7 +85,8 @@ export interface RunCliOptions {
 /** Runs the built CLI with node after checking the PATH it gets. The only place an E2E spawns the binary. */
 export function runCli(args: readonly string[], options: RunCliOptions): SpawnSyncReturns<string> {
   assertNoRealClaude(options.env.PATH);
-  return spawnSync(process.execPath, [...(options.nodeArgs ?? []), BUNDLE, ...args], {
+  const run = withApproval(args, options.nodeArgs);
+  return spawnSync(process.execPath, [...run.nodeArgs, BUNDLE, ...run.args], {
     cwd: options.cwd,
     env: options.env,
     input: options.input,
@@ -108,7 +121,8 @@ export function runNpm(tool: 'npm' | 'npx', args: readonly string[], options: Ru
  */
 export function spawnCli(args: readonly string[], options: Omit<RunCliOptions, 'timeout' | 'input'>): ChildProcess {
   assertNoRealClaude(options.env.PATH);
-  return spawn(process.execPath, [...(options.nodeArgs ?? []), BUNDLE, ...args], { cwd: options.cwd, env: options.env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const run = withApproval(args, options.nodeArgs);
+  return spawn(process.execPath, [...run.nodeArgs, BUNDLE, ...run.args], { cwd: options.cwd, env: options.env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 /**

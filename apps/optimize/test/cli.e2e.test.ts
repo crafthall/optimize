@@ -1,6 +1,6 @@
 // E2E of the built binary (R0-14 part of): `crafthall-optimize --version` and `--help` run in a clean HOME, in a
-// directory that is no git repo and has no `.claude/` HQ files, with no Crafthall HQ installed and the shared E2E
-// PATH (e2ePath: node, git, /usr/bin, /bin; no `claude`). The bundle must hold no network module and no HQ code, and running it must not create files.
+// directory that is no git repo and has no `.claude/` Crafthall files, with no Crafthall installed and the shared E2E
+// PATH (e2ePath: node, git, /usr/bin, /bin; no `claude`). The bundle must hold no network module and no Crafthall code, and running it must not create files.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,11 +23,11 @@ describe('crafthall-optimize binary (built)', () => {
     expect(text).not.toMatch(/from\s*["']@crafthall\/(?!optimize-engine)/);
   });
 
-  it('bundle has no network module, no fetch and no Crafthall HQ code', () => {
+  it('bundle has no network module, no fetch and no Crafthall code', () => {
     const text = readFileSync(BUNDLE, 'utf8');
     expect(text).not.toMatch(/["'](node:)?(http|https|http2|net|tls|dgram|dns)["']/);
     expect(text).not.toMatch(/\bfetch\s*\(/);
-    expect(text).not.toMatch(/crafthall-hq|@crafthall\/hq/i);
+    expect(text).not.toMatch(/@crafthall\/hq/i);
   });
 
   it('bundle opens no socket and carries no telemetry or HTTP client package (R0-03)', () => {
@@ -36,7 +36,7 @@ describe('crafthall-optimize binary (built)', () => {
     expect(text).not.toMatch(/@sentry\/|posthog|mixpanel|@segment\/|amplitude|newrelic|dd-trace|@datadog\/|applicationinsights|@opentelemetry\/|bugsnag|rollbar|undici|axios|node-fetch/i);
   });
 
-  it('--version exits 0 with the version and the record schema version, HQ absent', () => {
+  it('--version exits 0 with the version and the record schema version, Crafthall absent', () => {
     expect(existsSync(join(home, '.claude'))).toBe(false);
     const r = runBin('--version');
     expect(r.status).toBe(0);

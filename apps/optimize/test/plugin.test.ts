@@ -111,11 +111,21 @@ describe('plugin mode of the CLI (pluginArgv)', () => {
     expect(pluginArgv(['compare', '--yes=true', '--plan-only=false', '--change', 'p'])).toEqual(['compare', '--change', 'p', '--plan-only']);
   });
 
-  it('--confirmed compare is the only form with --yes, and never --plan-only', () => {
-    expect(pluginArgv([CONFIRMED_FLAG, 'compare', '--change', 'p.patch', '--plan-only'])).toEqual(['compare', '--change', 'p.patch', '--yes']);
+  it('--confirmed compare is the only form without --plan-only, and never carries --yes', () => {
+    expect(pluginArgv([CONFIRMED_FLAG, 'compare', '--change', 'p.patch', '--plan-only', '--yes'])).toEqual(['compare', '--change', 'p.patch']);
     expect(pluginArgv([CONFIRMED_FLAG, 'usage'])).toEqual({ error: `${CONFIRMED_FLAG} applies to compare only` });
     expect(pluginArgv(['compare', CONFIRMED_FLAG])).toEqual({ error: `${CONFIRMED_FLAG} goes right after ${PLUGIN_FLAG}, once` });
     expect(pluginArgv([CONFIRMED_FLAG, 'compare', CONFIRMED_FLAG])).toEqual({ error: `${CONFIRMED_FLAG} goes right after ${PLUGIN_FLAG}, once` });
+  });
+
+  //: the plugin keeps the chat yes as its only approval.
+  it('--confirm-plan is for scripts: the plugin refuses it in both forms, so the chat yes stays the plugin approval', () => {
+    const error = { error: '--confirm-plan is for scripted runs; in Claude Code, confirm the plan in the chat' };
+    const digest = `plan-${'a'.repeat(32)}`;
+    for (const form of [['--confirm-plan', digest], [`--confirm-plan=${digest}`]]) {
+      expect(pluginArgv(['compare', '--change', 'p.patch', ...form])).toEqual(error);
+      expect(pluginArgv([CONFIRMED_FLAG, 'compare', '--change', 'p.patch', ...form])).toEqual(error);
+    }
   });
 
   it('other commands pass through unchanged', () => {

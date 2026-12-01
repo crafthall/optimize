@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import fc from 'fast-check';
 import { afterAll, describe, expect, it } from 'vitest';
 import { validateRecord, type ComparisonRecordV1 } from '@crafthall/optimize-engine';
-import { e2ePath, runCli, writeStubClaude } from './e2e-path';
+import { APPROVED, e2ePath, runCli, writeStubClaude } from './e2e-path';
 import { API_KEY_RUNS_NOTE } from '../src/compare';
 
 const tmp = (p: string) => realpathSync(mkdtempSync(join(tmpdir(), p)));
@@ -124,7 +124,7 @@ describe('compare and report with the built binary and a stubbed claude', () => 
 
   let record: ComparisonRecordV1;
   it('compare --yes runs both arms interleaved in fresh worktrees and writes a schema-valid record', () => {
-    const r = runBin('compare', '--change', 'change.patch', '--runs-per-arm', '5', '--monthly-volume', '1000', '--yes');
+    const r = runBin('compare', '--change', 'change.patch', '--runs-per-arm', '5', '--monthly-volume', '1000', APPROVED);
     expect(r.status, r.stderr).toBe(0);
     const c = calls();
     expect(c).toHaveLength(10);
@@ -179,7 +179,7 @@ describe('compare and report with the built binary and a stubbed claude', () => 
 
   it('the run cap stops the comparison with exit 5 and an incomplete record', () => {
     const before = calls().length;
-    const r = runBin('compare', '--change', 'change.patch', '--monthly-volume', '1000', '--max-runs', '3', '--yes', '--force');
+    const r = runBin('compare', '--change', 'change.patch', '--monthly-volume', '1000', '--max-runs', '3', APPROVED, '--force');
     expect(r.status).toBe(5);
     expect(r.stderr).toContain('run cap (--max-runs 3)');
     expect(calls().length - before).toBe(3);
@@ -192,7 +192,7 @@ describe('compare and report with the built binary and a stubbed claude', () => 
     const before = calls().length;
     const recs = records().length;
     const noKey = withoutKey();
-    const r = runBinEnv(noKey, 'compare', '--change', 'change.patch', '--monthly-volume', '1000', '--yes');
+    const r = runBinEnv(noKey, 'compare', '--change', 'change.patch', '--monthly-volume', '1000', APPROVED);
     expect(r.status).toBe(4);
     expect(r.stderr).toContain('ANTHROPIC_API_KEY');
     expect(r.stderr).toContain('--auth subscription');
@@ -204,7 +204,7 @@ describe('compare and report with the built binary and a stubbed claude', () => 
   it('--auth subscription prints the plan-limits notice before the plan and runs without --bare', () => {
     const before = calls().length;
     const noKey = withoutKey();
-    const r = runBinEnv(noKey, 'compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', '--auth', 'subscription', '--yes');
+    const r = runBinEnv(noKey, 'compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', '--auth', 'subscription', APPROVED);
     expect(r.status, r.stderr).toBe(0);
     const notice = r.stderr.indexOf("Runs count against your plan's limits; Anthropic's plan limits assume ordinary, individual use.");
     expect(notice).toBeGreaterThanOrEqual(0);
@@ -223,7 +223,7 @@ describe('compare and report with the built binary and a stubbed claude', () => 
     fc.assert(
       fc.property(fc.stringMatching(/^[A-Za-z0-9_-]{30,90}$/), fc.constantFrom('api-key', 'subscription'), (body, auth) => {
         const key = `sk-ant-api03-${body}`;
-        const r = runBinEnv({ ...env, ANTHROPIC_API_KEY: key }, 'compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', '--auth', auth, '--yes', '--json');
+        const r = runBinEnv({ ...env, ANTHROPIC_API_KEY: key }, 'compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', '--auth', auth, APPROVED, '--json');
         // Subscription mode with the key set refuses before any run (legal review); the key still never shows.
         expect(r.status, r.stderr).toBe(auth === 'subscription' ? 3 : 0);
         expect(r.stdout).not.toContain(key);
@@ -238,7 +238,7 @@ describe('compare and report with the built binary and a stubbed claude', () => 
   // Cost labels (R0-10, R0-11): api billing vs subscription capacity wording end to end.
   it('config set billing api: compare and report print API billing wording; --json carries the labels', () => {
     expect(runBin('config', 'set', 'billing', 'api').status).toBe(0);
-    const r = runBin('compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', '--yes');
+    const r = runBin('compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', APPROVED);
     expect(r.status, r.stderr).toBe(0);
     expect(r.stderr).toMatch(/expected cost: +at most USD [\d.]+, every run at its --max-budget-usd cap \(API billing – Claude Code's client-side estimate; your bill may differ\)/);
     expect(r.stdout).toContain('saving counts as: API billing: a saving lowers your per-token cost');
@@ -251,7 +251,7 @@ describe('compare and report with the built binary and a stubbed claude', () => 
 
   it('config set billing subscription + --auth subscription: plan capacity wording, never money saved', () => {
     expect(runBin('config', 'set', 'billing', 'subscription').stdout).toContain('a saving is plan capacity, not money');
-    const r = runBinEnv(withoutKey(), 'compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', '--auth', 'subscription', '--yes');
+    const r = runBinEnv(withoutKey(), 'compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', '--auth', 'subscription', APPROVED);
     expect(r.status, r.stderr).toBe(0);
     expect(r.stderr).toContain('(subscription capacity valued at API list price, not money you pay');
     const rec = records().find((x) => x.labels?.billing === 'subscription')!;
@@ -277,5 +277,28 @@ describe('compare and report with the built binary and a stubbed claude', () => 
     expect(s.stdout).not.toContain('Note: your billing mode is');
     expect(runBin('config', 'set', 'billing', 'api').status).toBe(0);
     expect(runBin('compare', '--change', 'change.patch', '--runs-per-arm', '1', '--plan-only').stdout).not.toContain('Note: your billing mode is');
+  });
+});
+
+//: a script approves the printed plan digest, once; the child has no terminal (no APPROVED preload).
+describe('compare --confirm-plan with the built binary (no terminal)', () => {
+  const ARGS = ['compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force'];
+  it('the digest of --plan-only --json approves exactly its runs once; a replay and another plan are refused with 3', () => {
+    const plan = runBin(...ARGS, '--plan-only', '--json');
+    expect(plan.status, plan.stderr).toBe(0);
+    const { digest, plan: p } = JSON.parse(plan.stdout) as { digest: string; plan: { totalRuns: number } };
+    const before = calls().length;
+    const other = runBin(...ARGS, '--max-budget-usd', '0.9', '--confirm-plan', digest);
+    expect(other.status).toBe(3);
+    expect(other.stderr).toContain(`refused: --confirm-plan ${digest} does not match this plan`);
+    expect(calls()).toHaveLength(before);
+    const ok = runBin(...ARGS, '--confirm-plan', digest);
+    expect(ok.status, ok.stderr).toBe(0);
+    expect(calls()).toHaveLength(before + p.totalRuns);
+    expect(existsSync(join(repo, '.crafthall/optimize/approvals', `${digest}.spent`))).toBe(true);
+    const replay = runBin(...ARGS, '--confirm-plan', digest);
+    expect(replay.status).toBe(3);
+    expect(replay.stderr).toContain(`refused: --confirm-plan ${digest} was already used`);
+    expect(calls()).toHaveLength(before + p.totalRuns);
   });
 });

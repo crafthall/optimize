@@ -98,6 +98,12 @@ export interface CliDeps {
   trapInterrupts?(): () => void;
   /** The signal (SIGINT or SIGTERM) the CLI received while trapped, or null. Absent in fakes. */
   interrupted?(): string | null;
+  /**
+   * Creates the file at `path` with `text` only when it does not exist yet (exclusive create, parent folders made), so
+   * two processes cannot both claim it (: a plan digest approves once). False when it already exists. Absent in
+   * fakes: the command then checks and writes through `fs`.
+   */
+  createOnce?(path: string, text: string): boolean;
   /** Asks a yes/no question on the terminal; null when there is no terminal (non-interactive). */
   confirm(question: string): boolean | null;
   /** Asks a free-text question on the terminal (R0-10 billing mode); null or absent when there is no terminal. */

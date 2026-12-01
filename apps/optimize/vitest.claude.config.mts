@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
+// The plugin-install check (R1-02; pattern of Crafthall's `crafthall:e2e-plugin`): needs the real
 // `claude` binary, so it is outside `optimize:test`, `optimize:e2e` and `optimize:verify` (: no test there may run
 export default defineConfig({
   root: import.meta.dirname,

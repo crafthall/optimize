@@ -63,14 +63,14 @@ describe('brand module (R1-01)', () => {
     expect(files.length).toBeGreaterThan(8);
     // Allowed: the JSON format kinds (crafthall-optimize/<kind>, a data contract) and main.ts's test-seam symbol.
     const spelled = files.flatMap((f) =>
-      [...code(f).matchAll(/crafthall-optimize(?!\/(plan|hypotheses|token-usage)\b|\.test\.)|@crafthall\/optimize(?!-engine)|Crafthall Optimize|\b0\.1\.0\b/g)].map((m) => `${f.slice(APP.length + 1)}: ${m[0]}`),
+      [...code(f).matchAll(/crafthall-optimize(?!-engine)(?!\/(plan|hypotheses|token-usage)\b|\.test\.)|@crafthall\/optimize(?!-engine)|Crafthall Optimize|\b0\.1\.0\b/g)].map((m) => `${f.slice(APP.length + 1)}: ${m[0]}`),
     );
     expect(spelled).toEqual([]);
   });
 
   it('the engine, which cannot import an app, spells the binary only in its format kinds, the usage schema title and the billing hint', () => {
     // brand.ts is the brand module itself (moved to the lib for the website, R1-10), not a copy.
-    const files = walk(join(APP, '..', '..', 'libs', 'optimize-engine', 'src')).filter((f) => f.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(f) && !f.endsWith('brand.ts'));
+    const files = walk(join(APP, '..', '..', 'libs', 'crafthall-optimize-engine', 'src')).filter((f) => f.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(f) && !f.endsWith('brand.ts'));
     const uses = files.flatMap((f) => [...code(f).matchAll(/crafthall-optimize(\/[\w-]+| config set billing| usage --json)?/g)].map((m) => m[0]));
     expect(uses.length).toBeGreaterThan(0);
     // A rename of the binary fails here, so the engine's copies are changed in the same PR.
@@ -80,7 +80,7 @@ describe('brand module (R1-01)', () => {
   it('src/brand.ts re-exports @crafthall/optimize-engine/brand and spells no id itself (R1-10)', () => {
     const src = code(join(APP, 'src', 'brand.ts'));
     expect(src).toMatch(/from '@crafthall\/optimize-engine\/brand'/);
-    expect(src).not.toMatch(/crafthall-optimize|@crafthall\/optimize(?!-engine)|Crafthall Optimize|\b0\.1\.0\b/);
+    expect(src).not.toMatch(/crafthall-optimize(?!-engine)|@crafthall\/optimize(?!-engine)|Crafthall Optimize|\b0\.1\.0\b/);
   });
 
   it('support is the public issue tracker of the source repository, with no support e-mail (R1-14)', () => {
@@ -125,11 +125,11 @@ describe('release 1 channels without npm (owner, chat 2026-11-27)', () => {
 
 describe('publish guard (R1-04)', () => {
   const guard = (env: Record<string, string>) =>
-    spawnSync(process.execPath, [join(APP, 'scripts', 'publish-guard.mjs')], { env: { PATH: '/usr/bin:/bin', ...env }, encoding: 'utf8' });
+    spawnSync(process.execPath, [join(APP, 'scripts', 'publish-guard.ts')], { env: { PATH: '/usr/bin:/bin', ...env }, encoding: 'utf8' });
 
   it('package.json is private, so npm refuses to publish it, and prepublishOnly runs the guard', () => {
     expect(pkg.private).toBe(true);
-    expect(pkg.scripts.prepublishOnly).toBe('node scripts/publish-guard.mjs');
+    expect(pkg.scripts.prepublishOnly).toBe('node scripts/publish-guard.ts');
   });
 
   it('the guard fails without the explicit go, and with a go for another version', () => {

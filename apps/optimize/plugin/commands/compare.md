@@ -33,9 +33,10 @@ after the user confirms in this conversation.
    node "${CLAUDE_PLUGIN_ROOT}/scripts/crafthall-optimize.mjs" --plugin --confirmed compare <the same arguments> 2>&1; echo "crafthall-optimize exit code: $?"
    ```
 
-   `--confirmed` is the user's yes; never add it, `--yes` or `--force` on your own, and never run the comparison when the
+   `--confirmed` is the user's yes; never add it, `--yes`, `--confirm-plan` or `--force` on your own (the plan's
+   `Plan digest` line is for scripts run outside Claude Code; the plugin refuses `--confirm-plan`), and never run the comparison when the
    user said no, asked a question or changed the arguments (then show the new plan with `/crafthall-optimize:compare`
-   first). The runs take as long as the user's tasks take: give the Bash tool a timeout of 600000 ms, or run it in the
+   first). The runs take as long as the user's fixtures take: give the Bash tool a timeout of 600000 ms, or run it in the
    background when the plan has more than a few runs, and tell the user it is running.
 4. After the run, start your answer with the first line of its output exactly as printed (the verdict line), then the
    report as printed: the ratio with its 95% interval, the pass counts, what the measurement used, each figure with its

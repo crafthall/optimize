@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { e2ePath, runCli, writeStubClaude } from './e2e-path';
+import { APPROVED, e2ePath, runCli, writeStubClaude } from './e2e-path';
 
 const tmp = (p: string) => realpathSync(mkdtempSync(join(tmpdir(), p)));
 const home = tmp('optimize-fc-home-');
@@ -60,7 +60,7 @@ writeFileSync(join(repo, 'CLAUDE.md'), 'Be terse.\n');
 writeFileSync(join(repo, 'change.patch'), `${git('diff')}\n`);
 git('checkout', '-q', '--', 'CLAUDE.md');
 
-const COMPARE = ['compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', '--yes'];
+const COMPARE = ['compare', '--change', 'change.patch', '--runs-per-arm', '1', '--monthly-volume', '1000', '--force', APPROVED];
 
 describe('untrusted fixture config with the built binary (R0-13)', () => {
   it('fixture add lists the hook and the MCP server in a security note and still adds the fixture', () => {

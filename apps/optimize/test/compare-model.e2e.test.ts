@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { MODEL_CHANGE_NOTE, validateRecord, type ComparisonRecordV1 } from '@crafthall/optimize-engine';
-import { e2ePath, runCli, spawnCli, writeStubClaude } from './e2e-path';
+import { APPROVED, e2ePath, runCli, spawnCli, writeStubClaude } from './e2e-path';
 
 const tmp = (p: string) => realpathSync(mkdtempSync(join(tmpdir(), p)));
 const home = tmp('optimize-model-home-');
@@ -75,7 +75,7 @@ writeFileSync(join(repo, '.claude/settings.json'), '{ "model": "claude-sonnet-5-
 writeFileSync(join(repo, 'change.patch'), `${git('diff')}\n`);
 git('checkout', '-q', '--', '.claude/settings.json');
 
-const GO = ['compare', '--change', 'change.patch', '--monthly-volume', '1000', '--yes'];
+const GO = ['compare', '--change', 'change.patch', '--monthly-volume', '1000', APPROVED];
 
 describe('compare: model per arm and Ctrl-C with the built binary', () => {
   it('fixture add pins the task', () => {

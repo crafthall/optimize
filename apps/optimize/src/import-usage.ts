@@ -5,6 +5,7 @@
 import { isAbsolute, resolve } from 'node:path';
 import {
   buildHypotheses,
+  collectConfig as collectConfigFrom,
   costLabels,
   enforceClaims,
   ownWording,
@@ -25,29 +26,9 @@ import type { CliDeps } from './deps';
 import { EXIT } from './exit';
 import { guarded, parse, repoRootOf, UsageError, type Handler } from './fixture';
 
-/** Config files read from the repository root (repo-relative). Larger files are skipped. */
-const ROOT_FILES = ['CLAUDE.md', 'CLAUDE.local.md', '.claude/CLAUDE.md', '.claude/settings.json', '.claude/settings.local.json', '.mcp.json', 'package.json', 'pytest.ini', 'pyproject.toml', 'go.mod', 'Cargo.toml'];
-const MAX_CONFIG_BYTES = 1024 * 1024;
-
-/** Collects the Claude Code config of the repository: root files, rules, agents, commands and skills. */
+/** Collects the Claude Code config of the repository (the engine's reader over the CLI ports). */
 export function collectConfig(deps: CliDeps, repoRoot: string): ConfigFile[] {
-  const out: ConfigFile[] = [];
-  const add = (rel: string): void => {
-    const text = deps.readFile(`${repoRoot}/${rel}`);
-    if (text !== undefined && text.length <= MAX_CONFIG_BYTES) out.push({ path: rel, text });
-  };
-  ROOT_FILES.forEach(add);
-  const mdIn = (dir: string, depth: number): void => {
-    for (const name of deps.fs.list(`${repoRoot}/${dir}`).sort()) {
-      if (name.endsWith('.md')) add(`${dir}/${name}`);
-      else if (depth > 0 && !name.startsWith('.')) mdIn(`${dir}/${name}`, depth - 1);
-    }
-  };
-  mdIn('.claude/rules', 1);
-  mdIn('.claude/agents', 0);
-  mdIn('.claude/commands', 1);
-  for (const name of deps.fs.list(`${repoRoot}/.claude/skills`).sort()) if (!name.startsWith('.')) add(`.claude/skills/${name}/SKILL.md`);
-  return out;
+  return collectConfigFrom({ readText: (p) => deps.readFile(p), list: (p) => deps.fs.list(p) }, repoRoot);
 }
 
 /**

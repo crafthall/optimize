@@ -1,25 +1,26 @@
 {
   "name": "crafthall-optimize-workspace",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Source of Crafthall Optimize: the crafthall-optimize CLI and Claude Code plugin (apps/optimize) and its engine (libs/optimize-engine).",
+  "description": "Source of Crafthall Optimize: the crafthall-optimize CLI and Claude Code plugin (apps/optimize) and its engine (libs/crafthall-optimize-engine).",
   "homepage": "https://crafthall.dev",
   "bugs": {
     "url": "https://github.com/crafthall/optimize/issues"
   },
   "engines": {
-    "node": ">=20.11"
+    "node": ">=22.18"
   },
   "workspaces": [
-    "libs/optimize-engine",
+    "libs/crafthall-consent",
+    "libs/crafthall-optimize-engine",
     "apps/optimize"
   ],
   "scripts": {
     "build": "npm run build -w @crafthall/optimize",
     "typecheck": "tsc --build",
-    "test": "vitest run --config libs/optimize-engine/vitest.config.mts && vitest run --config apps/optimize/vitest.config.mts",
+    "test": "vitest run --config libs/crafthall-consent/vitest.config.mts && vitest run --config libs/crafthall-optimize-engine/vitest.config.mts && vitest run --config apps/optimize/vitest.config.mts",
     "test:e2e": "npm run build && vitest run --config apps/optimize/vitest.e2e.config.mts",
     "test:claude": "npm run build && vitest run --config apps/optimize/vitest.claude.config.mts",
     "verify": "npm run typecheck && npm test && npm run test:e2e"

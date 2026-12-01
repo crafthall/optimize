@@ -4,7 +4,10 @@
   "files": [],
   "references": [
     {
-      "path": "./libs/optimize-engine"
+      "path": "./libs/crafthall-consent"
+    },
+    {
+      "path": "./libs/crafthall-optimize-engine"
     },
     {
       "path": "./apps/optimize"

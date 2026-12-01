@@ -13,7 +13,10 @@
   ],
   "references": [
     {
-      "path": "../../libs/optimize-engine/tsconfig.lib.json"
+      "path": "../../libs/crafthall-optimize-engine/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/crafthall-consent/tsconfig.lib.json"
     }
   ]
 }

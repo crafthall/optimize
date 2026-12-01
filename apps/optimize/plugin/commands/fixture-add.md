@@ -1,5 +1,5 @@
 ---
-description: Crafthall Optimize – freeze a task as a fixture (repository at a commit, prompt file as a salted hash, success command, caps)
+description: Crafthall Optimize – freeze a piece of work as a fixture (repository at a commit, prompt file as a salted hash, success command, caps)
 argument-hint: "<name> --prompt <file> --check \"<cmd>\" [--commit <sha>] [--timeout-min <n>] [--max-budget-usd <n>]"
 allowed-tools: Bash(node:*), Bash(echo:*), Read
 ---

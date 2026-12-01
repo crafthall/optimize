@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { validateRecord, type ComparisonRecordV1 } from '@crafthall/optimize-engine';
-import { e2ePath, resolveClaude, runCli, writeStubClaude } from './e2e-path';
+import { APPROVED, e2ePath, resolveClaude, runCli, writeStubClaude } from './e2e-path';
 
 const tmp = (p: string) => realpathSync(mkdtempSync(join(tmpdir(), p)));
 const home = tmp('optimize-ct-home-');
@@ -70,29 +70,33 @@ describe('exit codes 0–5 of the built binary (r0 §4)', () => {
 
   it('2 – usage error: unknown flag, missing fixture, invalid patch', () => {
     expect(runBin('compare', '--frob').status).toBe(2);
-    expect(runBin(...COMPARE, '--fixtures', 'nope', '--yes').status).toBe(2);
+    expect(runBin(...COMPARE, '--fixtures', 'nope', APPROVED).status).toBe(2);
     writeFileSync(join(repo, 'empty.patch'), '\n');
-    expect(runBin('compare', '--change', 'empty.patch', '--yes').status).toBe(2);
+    expect(runBin('compare', '--change', 'empty.patch', APPROVED).status).toBe(2);
   });
 
-  it('3 – refused by a guard: no terminal and no --yes; payback over 3 months without --force', () => {
+  it('3 – refused by a guard: no terminal, or --yes; payback over 3 months without --force', () => {
     expect(runBin(...COMPARE).status).toBe(3);
-    const r = runBin('compare', '--change', 'change.patch', '--runs-per-arm', '2', '--monthly-volume', '0.01', '--yes');
+    //: --yes cannot approve AI runs; it refuses with 3 and runs nothing.
+    const yes = runBin(...COMPARE, '--yes');
+    expect(yes.status).toBe(3);
+    expect(yes.stderr).toContain('refused: --yes cannot approve AI model runs');
+    const r = runBin('compare', '--change', 'change.patch', '--runs-per-arm', '2', '--monthly-volume', '0.01', APPROVED);
     expect(r.status).toBe(3);
     expect(r.stderr).toContain('to pay back');
   });
 
   it('4 – environment error: claude not on PATH; api-key mode without a key', () => {
     expect(resolveClaude(e2ePath())).toBeNull();
-    const noClaude = runIn(repo, { ...env, PATH: e2ePath() }, ...COMPARE, '--yes');
+    const noClaude = runIn(repo, { ...env, PATH: e2ePath() }, ...COMPARE, APPROVED);
     expect(noClaude.status).toBe(4);
     expect(noClaude.stderr).toContain('`claude` was not found on PATH');
     const noKey = Object.fromEntries(Object.entries(env).filter(([k]) => k !== 'ANTHROPIC_API_KEY'));
-    expect(runIn(repo, noKey, ...COMPARE, '--yes').status).toBe(4);
+    expect(runIn(repo, noKey, ...COMPARE, APPROVED).status).toBe(4);
   });
 
   it('5 – run cap reached: partial record marked incomplete', () => {
-    const r = runBin(...COMPARE, '--max-runs', '2', '--force', '--yes', '--json');
+    const r = runBin(...COMPARE, '--max-runs', '2', '--force', APPROVED, '--json');
     expect(r.status).toBe(5);
     const rec = JSON.parse(r.stdout) as ComparisonRecordV1;
     expect(validateRecord(rec)).toEqual([]);
@@ -103,12 +107,13 @@ describe('exit codes 0–5 of the built binary (r0 §4)', () => {
 // r0 §4: `import-usage --json` and `compare --plan-only --json` store nothing and are no records; each has its
 // own kind and format, and this pins their top-level shape so a change is a deliberate format bump.
 describe('--json non-record outputs: own kind and format, pinned shape', () => {
-  it('compare --plan-only --json: { kind: crafthall-optimize/plan, format: 1, plan }, no record', () => {
+  it('compare --plan-only --json: { kind: crafthall-optimize/plan, format: 2, plan, digest }, no record', () => {
     const r = runBin(...COMPARE, '--plan-only', '--json');
     expect(r.status, r.stderr).toBe(0);
     const out = JSON.parse(r.stdout) as Record<string, unknown>;
-    expect(Object.keys(out).sort()).toEqual(['format', 'kind', 'plan']);
-    expect(out).toMatchObject({ kind: 'crafthall-optimize/plan', format: 1 });
+    expect(Object.keys(out).sort()).toEqual(['digest', 'format', 'kind', 'plan']);
+    expect(out).toMatchObject({ kind: 'crafthall-optimize/plan', format: 2 });
+    expect(out.digest).toMatch(/^plan-[0-9a-f]{32}$/);
     expect(Object.keys(out.plan as object).sort()).toEqual(
       ['capped', 'cv', 'cvAssumed', 'expectedCostIsUpperBound', 'expectedCostUsd', 'fullNPerArm', 'intervalPossible', 'mde', 'mdeMeasured', 'nPerArm', 'paybackMonths', 'refusal', 'totalRuns'],
     );
@@ -128,7 +133,7 @@ describe('--json non-record outputs: own kind and format, pinned shape', () => {
 describe('--json output validated against the record schema', () => {
   let id = '';
   it('compare --json: stdout is one schema-valid comparison record, verdict and human lines on stderr', () => {
-    const r = runBin(...COMPARE, '--yes', '--json');
+    const r = runBin(...COMPARE, APPROVED, '--json');
     expect(r.status, r.stderr).toBe(0);
     const rec = JSON.parse(r.stdout) as ComparisonRecordV1;
     expect(validateRecord(rec)).toEqual([]);

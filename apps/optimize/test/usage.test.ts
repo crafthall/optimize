@@ -12,7 +12,7 @@ import { projectFolderName } from '../src/usage';
 const REPO = '/home/zelda-quist/work/my.repo';
 const HOME = '/home/zelda-quist';
 const PROJECTS = `${HOME}/.claude/projects/-home-zelda-quist-work-my-repo`;
-const FIXTURES = join(import.meta.dirname, '..', '..', '..', 'libs', 'optimize-engine', 'tests', 'fixtures', 'sessions');
+const FIXTURES = join(import.meta.dirname, '..', '..', '..', 'libs', 'crafthall-optimize-engine', 'tests', 'fixtures', 'sessions');
 const fixture = (v: string) => readFileSync(join(FIXTURES, `${v}.jsonl`), 'utf8');
 const UUID = '0b6f2c1e-6a4d-4c3e-9f1a-2d3e4f5a6b7c';
 

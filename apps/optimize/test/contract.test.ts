@@ -68,7 +68,7 @@ describe('r0 §4 command table and the CLI agree', () => {
 
   it('the parser reads the whole table (not vacuous)', () => {
     expect(specRows).toHaveLength(8);
-    expect(specRows.find((r) => r.commands.includes('compare'))!.flags).toHaveLength(14);
+    expect(specRows.find((r) => r.commands.includes('compare'))!.flags).toHaveLength(15);
     expect(specRows.find((r) => r.commands.includes('compare'))!.defaults.size).toBe(6);
     expect(specRows.find((r) => r.commands.includes('fixture add'))!.defaults.size).toBe(3);
   });

@@ -11,7 +11,7 @@ export interface CommandSpec {
 }
 
 export const COMMANDS: readonly CommandSpec[] = [
-  { path: ['fixture', 'add'], usage: 'fixture add <name> --prompt <file> --check "<cmd>" [--commit <sha>] [--timeout-min <n>] [--max-budget-usd <n>]', summary: 'Freeze a task: repo at a commit, prompt file (hash only), success command, caps', plannedIn: null },
+  { path: ['fixture', 'add'], usage: 'fixture add <name> --prompt <file> --check "<cmd>" [--commit <sha>] [--timeout-min <n>] [--max-budget-usd <n>]', summary: 'Freeze a fixture: repo at a commit, prompt file (hash only), success command, caps', plannedIn: null },
   { path: ['fixture', 'list'], usage: 'fixture list [--json]', summary: 'List the fixtures of this repository', plannedIn: null },
   { path: ['fixture', 'remove'], usage: 'fixture remove <name> [--json]', summary: 'Delete a fixture', plannedIn: null },
   { path: ['config', 'set'], usage: 'config set billing <api|subscription|credits>', summary: 'Store the billing mode that drives the cost labels (asked once by every report when unset)', plannedIn: null },
@@ -20,7 +20,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     path: ['compare'],
     usage:
-      'compare --change <patch-file> [--fixtures <a,b,c>] [--runs-per-arm <n>] [--cv <x>] [--monthly-volume <usd>] [--max-budget-usd <n>] [--max-runs <n>] [--auth <api-key|subscription>] [--metric <tokens|cost>] [--trust-fixture-config] [--plan-only] [--yes] [--force] [--json]',
+      'compare --change <patch-file> [--fixtures <a,b,c>] [--runs-per-arm <n>] [--cv <x>] [--monthly-volume <usd>] [--max-budget-usd <n>] [--max-runs <n>] [--auth <api-key|subscription>] [--metric <tokens|cost>] [--trust-fixture-config] [--plan-only] [--confirm-plan <digest>] [--yes] [--force] [--json]',
     summary: 'Paired before/after of one change (verdict on token use or cost); prints the plan first and asks before any run',
     plannedIn: null,
   },

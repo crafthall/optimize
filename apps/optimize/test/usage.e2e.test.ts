@@ -19,7 +19,7 @@ const tools = join(root, 'tools');
 const projects = join(home, '.claude', 'projects', repo.replace(/[^A-Za-z0-9]/g, '-'));
 const other = join(home, '.claude', 'projects', '-elsewhere-other-repo');
 const SPY = join(tools, 'fs-spy.mjs');
-const FIXTURES = join(import.meta.dirname, '..', '..', '..', 'libs', 'optimize-engine', 'tests', 'fixtures', 'sessions');
+const FIXTURES = join(import.meta.dirname, '..', '..', '..', 'libs', 'crafthall-optimize-engine', 'tests', 'fixtures', 'sessions');
 const UUID = '0b6f2c1e-6a4d-4c3e-9f1a-2d3e4f5a6b7c';
 
 const spySource = `

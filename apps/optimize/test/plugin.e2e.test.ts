@@ -80,7 +80,7 @@ const PATCH = join(stubDir, 'change.patch'); // outside the repo, so the working
 writeFileSync(PATCH, `${git('diff')}\n`);
 git('checkout', '-q', '--', 'CLAUDE.md');
 // Session records of this repository for `usage` (the engine's fixture sessions), and saved /usage rows.
-const FIXTURES = join(APP, '..', '..', 'libs', 'optimize-engine', 'tests', 'fixtures', 'sessions');
+const FIXTURES = join(APP, '..', '..', 'libs', 'crafthall-optimize-engine', 'tests', 'fixtures', 'sessions');
 const projects = join(home, '.claude', 'projects', repo.replace(/[^A-Za-z0-9]/g, '-'));
 mkdirSync(projects, { recursive: true });
 copyFileSync(join(FIXTURES, 'v2.1.326.jsonl'), join(projects, '7f1c2a9e-0000-4000-8000-000000000001.jsonl'));

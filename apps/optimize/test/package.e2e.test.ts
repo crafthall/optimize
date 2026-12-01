@@ -1,7 +1,7 @@
 // E2E of the npm package (R1-04): `npm pack` of the built CLI, install of the tarball into an empty folder with a
 // clean HOME and an offline npm, then `npx crafthall-optimize --help` / `--version` (and `npx @crafthall/optimize`)
 // exit 0. Licence check: the installed tree and every file esbuild bundled are MIT-compatible; `npm ls` shows no
-// Crafthall HQ package. Nothing is published and nothing reaches the registry (offline, no network).
+// Crafthall package. Nothing is published and nothing reaches the registry (offline, no network).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -12,7 +12,8 @@ import { APP, cleanNpmEnv, packTarball, type Packed } from './pack';
 
 /** SPDX ids accepted as MIT-compatible for bundled or installed code (permissive, no copyleft). */
 const MIT_COMPATIBLE = new Set(['MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', '0BSD', 'CC0-1.0', 'Unlicense', 'BlueOak-1.0.0']);
-const HQ = /@crafthall\/hq|crafthall-hq/i;
+// @crafthall/consent: the shared AI consent boundary (pure, MIT), bundled like the engine.
+const CRAFTHALL_CODE = /@crafthall\/hq|(?:^|[^\w/@-])crafthall@/i;
 
 let packed: Packed;
 let project: string;
@@ -60,13 +61,13 @@ describe('npm package @crafthall/optimize (packed tarball, clean HOME)', () => {
     expect(r.stdout).toContain(`Usage: ${BIN_NAME} <command>`);
   });
 
-  it('npm ls: the package has no dependency, and no Crafthall HQ package is installed', () => {
+  it('npm ls: the package has no dependency, and no Crafthall package is installed', () => {
     const r = runNpm('npm', ['ls', '--all', '--json'], { cwd: project, env });
     expect(r.status, r.stderr).toBe(0);
     const tree = JSON.parse(r.stdout) as { dependencies?: Record<string, { dependencies?: object }> };
     expect(Object.keys(tree.dependencies ?? {})).toEqual([NPM_NAME]);
     expect(tree.dependencies![NPM_NAME]!.dependencies ?? {}).toEqual({});
-    expect(r.stdout).not.toMatch(HQ);
+    expect(r.stdout).not.toMatch(CRAFTHALL_CODE);
   });
 
   it('licence check: every installed package is MIT-compatible', () => {
@@ -81,11 +82,11 @@ describe('npm package @crafthall/optimize (packed tarball, clean HOME)', () => {
   it('licence check: the bundle holds only Crafthall Optimize source (CLI and engine, MIT), no third-party code', () => {
     const inputs = JSON.parse(readFileSync(join(APP, 'dist', 'bundle-inputs.json'), 'utf8')) as string[];
     expect(inputs.length).toBeGreaterThan(10);
-    const foreign = inputs.filter((p) => !/^(src\/|\.\.\/\.\.\/libs\/optimize-engine\/src\/)/.test(p));
+    const foreign = inputs.filter((p) => !/^(src\/|\.\.\/\.\.\/libs\/crafthall-(optimize-engine|consent)\/src\/)/.test(p));
     // Any input from node_modules must name an MIT-compatible licence; today there is none (THIRD-PARTY-NOTICES.md).
     expect(foreign).toEqual([]);
-    expect(inputs.filter((p) => HQ.test(p))).toEqual([]);
-    for (const p of ['package.json', '../../libs/optimize-engine/package.json']) expect(JSON.parse(readFileSync(join(APP, p), 'utf8')).license).toBe('MIT');
+    expect(inputs.filter((p) => CRAFTHALL_CODE.test(p))).toEqual([]);
+    for (const p of ['package.json', '../../libs/crafthall-optimize-engine/package.json', '../../libs/crafthall-consent/package.json']) expect(JSON.parse(readFileSync(join(APP, p), 'utf8')).license).toBe('MIT');
   });
 
   it('created nothing in the clean HOME besides npm’s own cache and logs', () => {

@@ -1,8 +1,13 @@
 // `compare` and `report` (R0-06, R0-07, R0-08; release r0 §4; validation §4). `compare` runs the user's
 // fixtures before and after one change (a patch file), interleaved A/B/A/B per task, every run cold in a fresh
 // worktree, and writes one comparison record. Spending guard: the plan block comes first, then payback refusal
-// (exit 3 without --force), then the confirmation (no terminal and no --yes: exit 3), and the run cap (exit 5).
-import { isAbsolute, join, resolve } from 'node:path';
+// (exit 3 without --force), then the confirmation (no terminal: exit 3), and the run cap (exit 5).
+// AI consent: the plan block ends with the AI disclosure (what is sent, where, how many `claude -p` runs, the
+// cost cap), the question is the owner's copy, and the one yes covers exactly the disclosed number of runs: each run
+// spends one unit of the approval before it starts. `--yes` no longer skips the question (exit 3); the plugin's
+// `--plugin --confirmed` path is the user's yes given in the chat after the plan was shown. A script approves with
+// `--confirm-plan <digest>`: the digest printed in the plan block covers exactly that plan, once (plan-digest.ts).
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import {
   analyzeRuns,
   COMPARE_DEFAULTS,
@@ -20,6 +25,7 @@ import {
   formatReport,
   isFixtureName,
   isModelFallback,
+  MEASURING_QUALIFIER,
   modelPinKeyFor,
   plannedModelMatcher,
   listFixtures,
@@ -44,8 +50,10 @@ import {
   type ModelByArm,
   type StopReason,
 } from '@crafthall/optimize-engine';
+import { AI_CONSENT_COPY, createAiDisclosure, createConsentAllowance, disclosureFacts, type AiDisclosure } from '@crafthall/consent';
 import { resolveBilling } from './billing';
-import { BIN_NAME, CLI_VERSION } from './brand';
+import { CONFIRM_PLAN_MALFORMED, CONFIRM_PLAN_MISMATCH, CONFIRM_PLAN_SPENT, DIGEST_PATTERN, planDigest, spentRecordPath, type ApprovedPlan } from './plan-digest';
+import { BIN_NAME, CLI_VERSION, COMMAND_PREFIX } from './brand';
 import { EnvironmentError, InterruptedError, type CliDeps } from './deps';
 import { EXIT } from './exit';
 import { guarded, guardedAsync, parse, repoRootOf, UsageError, type Handler } from './fixture';
@@ -61,6 +69,62 @@ export const KEY_SET_IN_SUBSCRIPTION = `Warning: ${API_KEY_ENV} is set in your e
  * Lead decision on the legal review: with the key set, subscription-labelled figures would describe runs the
  * API account pays for (legal note §2.2 item 2), so a spending run refuses (exit 3) before the plan and any run.
  */
+/** `--yes` approved spending without a question; it cannot approve AI model runs any more (owner 2026-11-29). */
+export const YES_REFUSED = `refused: --yes cannot approve AI model runs (each run is a \`claude -p\` request that consumes tokens). Run without --yes and answer the question in a terminal, approve the plan's digest with --confirm-plan <digest>, or confirm the plan in Claude Code with ${COMMAND_PREFIX}compare. Nothing was run and nothing was spent.`;
+/** No terminal to ask in (and no plugin confirmation): nothing runs. */
+export const NO_TERMINAL_REFUSED = `refused: no terminal to confirm the AI runs; run it in a terminal, approve the plan's digest with --confirm-plan <digest> (printed in the plan block), or confirm the plan in Claude Code with ${COMMAND_PREFIX}compare. Nothing was run and nothing was spent.`;
+
+/** The AI disclosure of a comparison: what one confirmation approves, shown at the end of the plan block. */
+export function compareDisclosure(o: { runs: number; costCapUsd: number; auth: AuthMode }): AiDisclosure {
+  return createAiDisclosure({
+    action: `Runs your fixtures with Claude Code (claude -p) before and after the change: ${o.runs} run${o.runs === 1 ? '' : 's'} in temporary worktrees`,
+    provider: 'Anthropic, through your Claude Code CLI',
+    model: null,
+    execution: 'remote',
+    billing: o.auth === 'subscription' ? 'subscription-allowance' : 'api-charges',
+    dataCategories: ["each fixture's prompt", 'files in the temporary worktrees that Claude Code reads while it works'],
+    costEstimate: `at most $${o.costCapUsd.toFixed(2)}: every run stops at its --max-budget-usd cap`,
+    requestCount: o.runs,
+    agentMakesMoreCalls: true,
+  });
+}
+
+/** The AI-use lines of the plan block: what one "yes" approves, and the digest that approves it from a script. */
+function aiUseLines(disclosure: AiDisclosure, digest: string): string[] {
+  return [
+    'AI use (what "yes" approves):',
+    ...disclosureFacts(disclosure).map((f) => `  ${f.label}: ${f.value}`),
+    `  Note: ${AI_CONSENT_COPY.agentMakesMoreCalls}`,
+    `  Plan digest: ${digest} (approves exactly this plan, once, without a terminal: --confirm-plan ${digest})`,
+  ];
+}
+
+/**
+ * Claims a plan digest: writes its spent record unless one exists. The node port creates it exclusively, so
+ * two processes cannot both spend one digest; fakes without the port check and write through the store.
+ */
+function claimDigest(deps: CliDeps, repoRoot: string, digest: string): boolean {
+  const path = spentRecordPath(repoRoot, digest);
+  // The record holds the digest and the time only: no prompt, path or other content of the plan.
+  const text = `${JSON.stringify({ digest, spentAt: deps.now().toISOString() })}\n`;
+  if (deps.createOnce) return deps.createOnce(path, text);
+  if (deps.fs.readText(path) !== undefined) return false;
+  deps.fs.mkdirp(dirname(path));
+  deps.fs.writeText(path, text);
+  return true;
+}
+
+/** Why the AI runs may not start, or null when the user approved them (terminal yes, plugin yes or a fresh digest). */
+function refusalOfApproval(o: { deps: CliDeps; repoRoot: string; digest: string; confirmPlan: string | undefined }): string | null {
+  if (o.confirmPlan !== undefined) {
+    if (o.confirmPlan !== o.digest) return CONFIRM_PLAN_MISMATCH(o.confirmPlan, o.digest);
+    return claimDigest(o.deps, o.repoRoot, o.digest) ? null : CONFIRM_PLAN_SPENT(o.digest);
+  }
+  const answer = o.deps.confirm(`${AI_CONSENT_COPY.question} (y/N) `);
+  if (answer === null) return NO_TERMINAL_REFUSED;
+  return answer ? null : 'refused: you declined; nothing was run';
+}
+
 export const KEY_SET_REFUSAL = `${KEY_SET_IN_SUBSCRIPTION} Refused: unset the key or use --auth api-key.`;
 /**
  *: with billing set to subscription or credits, the default `--auth api-key` still bills the runs to the user's
@@ -149,6 +213,7 @@ export const compare: Handler = (args, io, deps) =>
       metric: { type: 'string' },
       'plan-only': { type: 'boolean' },
       yes: { type: 'boolean' },
+      'confirm-plan': { type: 'string' },
       force: { type: 'boolean' },
       json: { type: 'boolean' },
       'trust-fixture-config': { type: 'boolean' },
@@ -165,6 +230,9 @@ export const compare: Handler = (args, io, deps) =>
     //: what the verdict measures; default from the billing mode (tokens for subscription and credits, else cost).
     if (values.metric !== undefined && !METRICS.includes(values.metric as Metric))
       throw new UsageError(`--metric must be one of ${METRICS.join(', ')} (default tokens for subscription or credits billing, cost for api billing or an unset mode)`);
+    const confirmPlan = values['confirm-plan'];
+    if (confirmPlan !== undefined && !DIGEST_PATTERN.test(confirmPlan)) throw new UsageError(CONFIRM_PLAN_MALFORMED);
+    if (confirmPlan !== undefined && values['plan-only']) throw new UsageError('--confirm-plan approves a spending run; drop --plan-only');
     // With --json, stdout carries only JSON; the human lines go to stderr.
     const say = values.json ? io.err : io.out;
 
@@ -253,10 +321,32 @@ export const compare: Handler = (args, io, deps) =>
       if (deps.hasEnv(API_KEY_ENV)) planOut(KEY_SET_IN_SUBSCRIPTION);
     } else if (billing === 'subscription' || billing === 'credits') planOut(API_KEY_RUNS_NOTE(billing));
     const configuredModels = { baseline: armModel(configured.baseline), changed: armModel(configured.changed) };
-    for (const l of formatPlan(plan, { fixtures: fixtures.length, runsPerTask, maxRuns, labels, configuredModels, metric })) planOut(l);
+    const disclosure = compareDisclosure({ runs: Math.min(plan.totalRuns, maxRuns), costCapUsd: plan.expectedCostUsd, auth });
+    const approvedPlan: ApprovedPlan = {
+      runs: disclosure.requestCount,
+      runsPerTask,
+      maxRuns,
+      fixtures: fixtures.map((f) => ({ name: f.name, commit: f.commit, promptHash: f.promptHash, check: f.check, maxBudgetUsd: budgetOf(f), timeoutMin: f.caps.timeoutMin })),
+      changeHash: contentHash(patch, salt),
+      costCapUsd: plan.expectedCostUsd,
+      auth,
+      metric,
+      cv,
+      monthlyVolume,
+      trustFixtureConfig: values['trust-fixture-config'] === true,
+      claudeCode: version,
+      models: configuredModels,
+      disclosure,
+    };
+    const digest = planDigest(approvedPlan, salt);
+    // The AI-use block sits inside the plan block, above its closing qualifier line.
+    const planLines = formatPlan(plan, { fixtures: fixtures.length, runsPerTask, maxRuns, labels, configuredModels, metric });
+    const closing = planLines.at(-1) === MEASURING_QUALIFIER ? planLines.splice(-1) : [];
+    for (const l of [...planLines, ...aiUseLines(disclosure, digest), ...closing]) planOut(l);
     if (values['plan-only']) {
-      // A non-record output (r0 §4): nothing is stored, so it has its own kind and format, outside the record schema.
-      if (values.json) io.out(JSON.stringify({ kind: 'crafthall-optimize/plan', format: 1, plan }, null, 2));
+      // A non-record output (r0 §4): nothing is stored, so it has its own kind and format, outside the record
+      // schema. Format 2 adds the plan digest that --confirm-plan takes.
+      if (values.json) io.out(JSON.stringify({ kind: 'crafthall-optimize/plan', format: 2, plan, digest }, null, 2));
       say('Plan only: nothing was run and nothing was spent.');
       return EXIT.ok;
     }
@@ -264,17 +354,17 @@ export const compare: Handler = (args, io, deps) =>
       io.err(`refused: ${plan.refusal}`);
       return EXIT.refused;
     }
-    if (!values.yes) {
-      const answer = deps.confirm('Proceed? (y/N) ');
-      if (answer === null) {
-        io.err('refused: no terminal to confirm the spending; re-run with --yes');
-        return EXIT.refused;
-      }
-      if (!answer) {
-        io.err('refused: you declined; nothing was run');
-        return EXIT.refused;
-      }
+    if (values.yes) {
+      io.err(YES_REFUSED);
+      return EXIT.refused;
     }
+    const refusal = refusalOfApproval({ deps, repoRoot, digest, confirmPlan });
+    if (refusal) {
+      io.err(refusal);
+      return EXIT.refused;
+    }
+    // The yes (or the digest) covers exactly the disclosed runs: no retry or extra run can ride on it.
+    const approval = createConsentAllowance(disclosure.requestCount);
 
     // Runs.
     const identities = [...deps.machineIdentities(), ...deps.git.identities(repoRoot)];
@@ -325,6 +415,7 @@ export const compare: Handler = (args, io, deps) =>
             if (step.arm === 'changed' && !deps.worktrees.apply(dir, patch)) throw new UsageError(`the patch did not apply in a fresh worktree of "${f.name}"`);
             armConfig[step.arm] ??= configOf(deps, dir);
             const timeoutMs = f.caps.timeoutMin * 60_000;
+            approval.spend();
             const r = await deps.runner.claude(claudeArgs({ maxBudgetUsd: budgetOf(f), auth }), { cwd: dir, input: prompts.get(f.name)!, timeoutMs });
             if (r.notFound) throw new EnvironmentError('`claude` disappeared from PATH during the comparison');
             if (r.timedOut) {

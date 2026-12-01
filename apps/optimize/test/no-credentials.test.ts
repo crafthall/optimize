@@ -5,8 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const ROOTS = [join(import.meta.dirname, '..', 'src'), join(import.meta.dirname, '..', '..', '..', 'libs', 'optimize-engine', 'src')];
-/** The one allowed mention (libs/optimize-engine/src/fixture-config.ts, fixtureConfigWarning). */
+const ROOTS = [join(import.meta.dirname, '..', 'src'), join(import.meta.dirname, '..', '..', '..', 'libs', 'crafthall-optimize-engine', 'src')];
+/** The one allowed mention (libs/crafthall-optimize-engine/src/fixture-config.ts, fixtureConfigWarning). */
 const NOTE_NAMING_HELPER = 'helper commands such as apiKeyHelper also apply and were not checked.';
 const BANNED = [/\.credentials\.json/i, /keychain/i, /security\s+find-generic-password/i, /apiKeyHelper/i, /\bcredentials?\b.*\.json/i];
 

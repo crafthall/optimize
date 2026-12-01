@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { validateRecord, type ComparisonRecordV1 } from '@crafthall/optimize-engine';
-import { e2ePath, runCli, writeStubClaude } from './e2e-path';
+import { APPROVED, e2ePath, runCli, writeStubClaude } from './e2e-path';
 
 const tmp = (p: string) => realpathSync(mkdtempSync(join(tmpdir(), p)));
 const home = tmp('optimize-metric-home-');
@@ -74,7 +74,7 @@ writeFileSync(join(repo, 'CLAUDE.md'), 'Be terse.\n');
 writeFileSync(join(repo, 'change.patch'), `${git('diff')}\n`);
 git('checkout', '-q', '--', 'CLAUDE.md');
 
-const COMPARE = ['compare', '--change', 'change.patch', '--runs-per-arm', '5', '--monthly-volume', '1000', '--yes'];
+const COMPARE = ['compare', '--change', 'change.patch', '--runs-per-arm', '5', '--monthly-volume', '1000', APPROVED];
 const CURRENCY = /(?:\b(?:USD|EUR|CHF|GBP)\s?\d|[$€£]\s?\d)/;
 
 describe('compare --metric with the built binary', () => {

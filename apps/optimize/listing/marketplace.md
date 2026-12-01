@@ -2,17 +2,17 @@
 
 ## Short summary
 
-Count your Claude Code token use, get ranked fixes to try (estimated, not measured), and measure one setup change with paired runs of your own tasks.
+Count your Claude Code token use, get ranked fixes to try (estimated, not measured), and measure one setup change with paired runs of your own fixtures.
 
 ## Body
 
-Crafthall Optimize looks at how your Claude Code setup uses tokens and helps you test a change before you keep it. Version 0.5.0, beta. Free, MIT licence.
+Crafthall Optimize looks at how your Claude Code setup uses tokens and helps you test a change before you keep it. Version 0.6.0, beta. Free, MIT licence.
 
 **What it does**
 
 - **See where your tokens go.** `usage` reads the usage fields of this repository's Claude Code session records (last 7 days by default) and shows totals by token kind, model, day, main conversation vs subagents, and your top sessions. The totals are counted from your records; the share behind each setup check is estimated, not measured.
 - **Get ranked fixes.** Each fix names the evidence (`file:line`), the patch to write and a ready command to measure it. Every fix is labelled "estimated, not measured" (or "estimated, not measurable" when the effect is too small to detect).
-- **Measure one change.** `compare` runs a few of your own tasks before and after the change, each run in a fresh git worktree, and reports the ratio with a 95% interval and pass counts from your own success command. On a subscription or usage-credits plan it judges token use by default; on API billing, cost. You see the planned runs and the expected cost first, and nothing runs until you confirm.
+- **Measure one change.** `compare` runs a few of your own fixtures before and after the change, each run in a fresh git worktree, and reports the ratio with a 95% interval and pass counts from your own success command. On a subscription or usage-credits plan it judges token use by default; on API billing, cost. You see the planned runs and the expected cost first, and nothing runs until you confirm.
 
 **How to read the results**
 
@@ -22,7 +22,7 @@ Crafthall Optimize looks at how your Claude Code setup uses tokens and helps you
 - Every ratio comes with its 95% interval; when the interval contains 1.0 the verdict is "not enough evidence".
 - On task success Optimize says at most "no drop larger than X pp detected on your success commands (N runs)".
 - Comparisons run on your own Claude account and use your tokens or plan capacity; the expected cost is shown before anything runs.
-- Results hold for your tasks, model and Claude Code version; re-measure after updates.
+- Results hold for your fixtures, model and Claude Code version; re-measure after updates.
 
 **Authentication**
 

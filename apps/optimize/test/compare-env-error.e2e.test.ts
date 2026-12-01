@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { validateRecord, type ComparisonRecordV1 } from '@crafthall/optimize-engine';
-import { e2ePath, runCli, writeStubClaude } from './e2e-path';
+import { APPROVED, e2ePath, runCli, writeStubClaude } from './e2e-path';
 
 const tmp = (p: string) => realpathSync(mkdtempSync(join(tmpdir(), p)));
 const home = tmp('optimize-enverr-home-');
@@ -93,7 +93,7 @@ writeFileSync(join(repo, 'CLAUDE.md'), 'Be terse.\n');
 writeFileSync(join(repo, 'change.patch'), `${git('diff')}\n`);
 git('checkout', '-q', '--', 'CLAUDE.md');
 
-const GO = ['compare', '--change', 'change.patch', '--monthly-volume', '1000', '--yes'];
+const GO = ['compare', '--change', 'change.patch', '--monthly-volume', '1000', APPROVED];
 const opts = (extra: Record<string, string>) => ({ cwd: repo, env: { ...env, ...extra }, nodeArgs: ['--import', pathToFileURL(PRELOAD).href], timeout: 300_000 });
 
 describe('compare: an environment error mid-comparison keeps the completed runs (built binary)', () => {

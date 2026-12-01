@@ -1,6 +1,6 @@
 {
   "name": "@crafthall/optimize",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -8,7 +8,7 @@
   "bugs": {
     "url": "https://github.com/crafthall/optimize/issues"
   },
-  "description": "Crafthall Optimize CLI: measure whether a change to a Claude Code setup saves cost with tasks still passing. Thin shell over @crafthall/optimize-engine; runs locally, makes no network call of its own, works without Crafthall HQ.",
+  "description": "Crafthall Optimize CLI: measure whether a change to a Claude Code setup saves cost with fixtures still passing. Thin shell over @crafthall/optimize-engine; runs locally, makes no network call of its own, works without Crafthall.",
   "engines": {
     "node": ">=20"
   },
@@ -22,12 +22,13 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "prepublishOnly": "node scripts/publish-guard.mjs",
+    "build": "node scripts/build.ts",
+    "prepublishOnly": "node scripts/publish-guard.ts",
     "test": "vitest run",
     "test:e2e": "npm run build && vitest run --config vitest.e2e.config.mts"
   },
   "devDependencies": {
+    "@crafthall/consent": "*",
     "@crafthall/optimize-engine": "*"
   }
 }

@@ -5,8 +5,10 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseRecord, plannedModelMatcher, validateRecord, type ComparisonRecordV1, type StoreFs } from '@crafthall/optimize-engine';
 import { EXIT, run } from '../src/cli';
-import { API_KEY_ENV, assertAuth, claudeArgs, KEY_SET_IN_SUBSCRIPTION, KEY_SET_REFUSAL, patchFiles, SUBSCRIPTION_NOTICE } from '../src/compare';
+import { AI_CONSENT_COPY } from '@crafthall/consent';
+import { API_KEY_ENV, assertAuth, claudeArgs, KEY_SET_IN_SUBSCRIPTION, KEY_SET_REFUSAL, patchFiles, SUBSCRIPTION_NOTICE, YES_REFUSED } from '../src/compare';
 import { EnvironmentError, InterruptedError } from '../src/deps';
+import { APPROVALS_DIR, CONFIRM_PLAN_MALFORMED, CONFIRM_PLAN_MISMATCH, CONFIRM_PLAN_SPENT, DIGEST_PATTERN } from '../src/plan-digest';
 import { GitTimeoutError, nodeDeps } from '../src/node-deps';
 import type { CliDeps, ProcessResult } from '../src/deps';
 
@@ -163,11 +165,24 @@ function fake(o: StubOptions = {}): Fake {
   return deps;
 }
 
+/**
+ *: `--yes` no longer approves AI runs. An argument equal to APPROVED is dropped and the fake terminal answers
+ * "y" for that one call, as a user at the confirmation would.
+ */
+const APPROVED = '<approved in a terminal>';
 const call = async (deps: CliDeps, ...argv: string[]) => {
   const out: string[] = [];
   const err: string[] = [];
-  const code = await run(argv, { out: (l) => out.push(l), err: (l) => err.push(l) }, deps);
-  return { code, out, err };
+  const fakeDeps = deps as CliDeps & { answer?: boolean | null };
+  const approved = argv.includes(APPROVED);
+  const before = fakeDeps.answer;
+  if (approved) fakeDeps.answer = true;
+  try {
+    const code = await run(argv.filter((a) => a !== APPROVED), { out: (l) => out.push(l), err: (l) => err.push(l) }, deps);
+    return { code, out, err };
+  } finally {
+    if (approved) fakeDeps.answer = before;
+  }
 };
 
 const storedRecords = (deps: Fake): ComparisonRecordV1[] =>
@@ -191,7 +206,36 @@ describe('compare: spending guard', () => {
     expect(storedRecords(d)).toHaveLength(0);
   });
 
-  it('no terminal and no --yes refuses with 3 before any run; declining also refuses', async () => {
+  //: AI consent.
+  it('--yes cannot approve AI runs: exit 3 after the plan and its AI disclosure, no run, whatever the terminal says', async () => {
+    for (const answer of [null, true]) {
+      const d = fake();
+      d.answer = answer;
+      const r = await call(d, ...GO, '--yes');
+      expect(r.code).toBe(EXIT.refused);
+      expect(r.err.join('\n')).toContain(YES_REFUSED);
+      expect(r.err.join('\n')).toContain('AI use (what "yes" approves):');
+      expect(d.calls).toHaveLength(0);
+    }
+  });
+
+  it('the plan discloses the AI use: runs, provider, data, cost cap, billing; the question is the owner copy', async () => {
+    const asked: string[] = [];
+    const d = fake();
+    d.confirm = (q: string) => (asked.push(q), true);
+    const plan = (await call(d, ...GO, '--plan-only')).out.join('\n');
+    expect(plan).toContain('AI use (what "yes" approves):');
+    expect(plan).toMatch(/What the AI will do: Runs your fixtures with Claude Code \(claude -p\) before and after the change: 8 runs/);
+    expect(plan).toContain('Requests Crafthall starts: 8');
+    expect(plan).toMatch(/Tokens and cost: at most \$\d+\.\d\d/);
+    expect(plan).toContain('Billed as: Paid API usage');
+    expect(plan).toContain(AI_CONSENT_COPY.agentMakesMoreCalls);
+    expect((await call(d, ...GO)).code).toBe(EXIT.ok);
+    expect(asked).toEqual([`${AI_CONSENT_COPY.question} (y/N) `]);
+    expect(d.calls).toHaveLength(8);
+  });
+
+  it('no terminal refuses with 3 before any run; declining also refuses', async () => {
     const d = fake();
     expect((await call(d, ...GO)).code).toBe(EXIT.refused);
     d.answer = false;
@@ -206,7 +250,7 @@ describe('compare: spending guard', () => {
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 1, max: 40 }), fc.option(fc.double({ min: 0.01, max: 50, noNaN: true }), { nil: undefined }), async (k, volume) => {
         const d = fake();
-        const args = ['compare', '--change', 'change.patch', '--runs-per-arm', String(k), '--yes', '--plan-only'];
+        const args = ['compare', '--change', 'change.patch', '--runs-per-arm', String(k), APPROVED, '--plan-only'];
         const plan = await call(d, ...args, ...(volume === undefined ? [] : ['--monthly-volume', String(volume)]));
         const payback = /payback horizon: +([\d.]+) months/.exec(plan.out.join('\n'));
         fc.pre(payback === null || Number(payback[1]) > 3);
@@ -221,15 +265,15 @@ describe('compare: spending guard', () => {
 
   it('--force overrides the payback refusal', async () => {
     const d = fake();
-    expect((await call(d, 'compare', '--change', 'change.patch', '--yes')).code).toBe(EXIT.refused);
-    expect((await call(d, 'compare', '--change', 'change.patch', '--yes', '--force')).code).toBe(EXIT.ok);
+    expect((await call(d, 'compare', '--change', 'change.patch', APPROVED)).code).toBe(EXIT.refused);
+    expect((await call(d, 'compare', '--change', 'change.patch', APPROVED, '--force')).code).toBe(EXIT.ok);
   });
 
   it('the runner never gets more than --max-runs calls, each carries --max-budget-usd; capped → 5 and an incomplete record (property)', async () => {
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 1, max: 6 }), fc.integer({ min: 2, max: 14 }), fc.constantFrom('0.25', '1'), async (k, cap, budget) => {
         const d = fake();
-        const r = await call(d, ...GO, '--yes', '--force', '--runs-per-arm', String(k), '--max-runs', String(cap), '--max-budget-usd', budget);
+        const r = await call(d, ...GO, APPROVED, '--force', '--runs-per-arm', String(k), '--max-runs', String(cap), '--max-budget-usd', budget);
         expect(d.calls.length).toBeLessThanOrEqual(cap);
         for (const c of d.calls) expect(c.args.join(' ')).toContain(`--max-budget-usd ${budget}`);
         const capped = 2 * k > cap;
@@ -244,17 +288,165 @@ describe('compare: spending guard', () => {
 
   it('--max-runs below 2 is a usage error: no run of one arm would fit', async () => {
     const d = fake();
-    const r = await call(d, ...GO, '--yes', '--max-runs', '1', '--force');
+    const r = await call(d, ...GO, APPROVED, '--max-runs', '1', '--force');
     expect(r.code).toBe(EXIT.usage);
     expect(r.err.join('\n')).toContain('--max-runs must be a whole number from 2 to 10000');
     expect(d.calls).toEqual([]);
   });
 });
 
+// (owner decision A on): a script approves exactly the plan it was shown, once, with its digest.
+describe('compare: --confirm-plan <digest>', () => {
+  const SPENT = `${REPO}/${APPROVALS_DIR}`;
+  const digestOf = async (d: Fake, ...extra: string[]): Promise<string> => {
+    const out = (await call(d, ...GO, ...extra, '--plan-only')).out.join('\n');
+    const m = /Plan digest: (plan-[0-9a-f]+) \(approves exactly this plan, once, without a terminal: --confirm-plan \1\)/.exec(out);
+    if (!m) throw new Error(`no digest line in:\n${out}`);
+    return m[1]!;
+  };
+  const spentRecords = (d: Fake): string[] => [...d.fs.files.keys()].filter((p) => p.startsWith(`${SPENT}/`));
+  /** A fake whose terminal question fails the test: a digest run must never ask. */
+  const noQuestion = (): Fake => {
+    const d = fake();
+    d.confirm = () => {
+      throw new Error('the terminal question was asked');
+    };
+    return d;
+  };
+
+  it('the plan prints the digest; --plan-only --json carries it (format 2)', async () => {
+    const d = fake();
+    const digest = await digestOf(d);
+    expect(digest).toMatch(DIGEST_PATTERN);
+    expect(await digestOf(d)).toBe(digest);
+    const json = JSON.parse((await call(d, ...GO, '--plan-only', '--json')).out.join('\n'));
+    expect(json).toMatchObject({ kind: 'crafthall-optimize/plan', format: 2, digest });
+    expect(d.calls).toHaveLength(0);
+    expect(spentRecords(d)).toEqual([]);
+  });
+
+  it('the matching digest approves exactly the disclosed runs without a terminal, and records the digest as spent', async () => {
+    const d = noQuestion();
+    const digest = await digestOf(d);
+    const r = await call(d, ...GO, '--confirm-plan', digest);
+    expect(r.code).toBe(EXIT.ok);
+    expect(d.calls).toHaveLength(8);
+    expect(spentRecords(d)).toEqual([`${SPENT}/${digest}.spent`]);
+    // The spent record holds the digest and the time only.
+    expect(JSON.parse(d.fs.files.get(`${SPENT}/${digest}.spent`)!)).toEqual({ digest, spentAt: '2026-11-26T10:15:00.000Z' });
+  });
+
+  it('a digest under a run cap approves exactly that many runs', async () => {
+    const d = noQuestion();
+    const digest = await digestOf(d, '--max-runs', '6', '--force');
+    expect((await call(d, ...GO, '--max-runs', '6', '--force', '--confirm-plan', digest)).code).toBe(EXIT.runCap);
+    expect(d.calls).toHaveLength(6);
+  });
+
+  it('a replayed digest is refused with 3 and runs nothing, also for the unchanged plan', async () => {
+    const d = noQuestion();
+    const digest = await digestOf(d);
+    expect((await call(d, ...GO, '--confirm-plan', digest)).code).toBe(EXIT.ok);
+    const callsAfterFirst = d.calls.length;
+    const r = await call(d, ...GO, '--confirm-plan', digest);
+    expect(r.code).toBe(EXIT.refused);
+    expect(r.err).toContain(CONFIRM_PLAN_SPENT(digest));
+    expect(d.calls).toHaveLength(callsAfterFirst);
+  });
+
+  it('a digest of another plan is refused with 3 before any run: changed runs, budget, fixtures config, auth, metric, change', async () => {
+    const changes: { what: string; args: string[]; patch?: string }[] = [
+      { what: 'runs per arm', args: ['--runs-per-arm', '5'] },
+      { what: 'budget cap', args: ['--max-budget-usd', '0.75'] },
+      { what: 'run cap', args: ['--max-runs', '59'] },
+      { what: 'metric', args: ['--metric', 'tokens'] },
+      { what: 'cv', args: ['--cv', '0.2'] },
+      { what: 'auth', args: ['--auth', 'subscription'] },
+      { what: 'the change', args: [], patch: PATCH.replace('+terse', '+tersest') },
+    ];
+    for (const c of changes) {
+      const d = noQuestion();
+      if (c.what === 'auth') d.hasEnv = () => false;
+      const digest = await digestOf(d);
+      if (c.patch) {
+        const read = d.readFile;
+        d.readFile = (p) => (p === `${REPO}/change.patch` ? c.patch : read(p));
+      }
+      const r = await call(d, ...GO, ...c.args, '--confirm-plan', digest);
+      expect(r.code, c.what).toBe(EXIT.refused);
+      const now = r.err.join('\n');
+      expect(now, c.what).toMatch(/refused: --confirm-plan plan-[0-9a-f]+ does not match this plan \(digest plan-[0-9a-f]+\)/);
+      expect(d.calls, c.what).toHaveLength(0);
+      expect(spentRecords(d), c.what).toEqual([]);
+    }
+  });
+
+  it('a changed Claude Code version or fixture is another plan too', async () => {
+    let version = '2.1.0 (Claude Code)';
+    const d = noQuestion();
+    d.runner.claudeVersion = () => version;
+    const digest = await digestOf(d);
+    version = '2.1.1 (Claude Code)';
+    expect((await call(d, ...GO, '--confirm-plan', digest)).code).toBe(EXIT.refused);
+    expect(d.calls).toHaveLength(0);
+    const e = noQuestion();
+    const before = await digestOf(e);
+    const quiet = { out: () => undefined, err: () => undefined };
+    expect(run(['fixture', 'remove', 'f1'], quiet, e)).toBe(EXIT.ok);
+    expect(run(['fixture', 'add', 'f1', '--prompt', 'tasks/f1.md', '--check', 'npm run test:all'], quiet, e)).toBe(EXIT.ok);
+    const r = await call(e, ...GO, '--confirm-plan', before);
+    expect(r.code).toBe(EXIT.refused);
+    expect(r.err.join('\n')).toContain(CONFIRM_PLAN_MISMATCH(before, await digestOf(e)));
+    expect(e.calls).toHaveLength(0);
+  });
+
+  it('a well-formed but wrong digest, a malformed one, --plan-only with it and --yes with it all run nothing', async () => {
+    const d = noQuestion();
+    const wrong = `plan-${'0'.repeat(32)}`;
+    const r = await call(d, ...GO, '--confirm-plan', wrong);
+    expect(r.code).toBe(EXIT.refused);
+    expect(r.err.join('\n')).toContain(`refused: --confirm-plan ${wrong} does not match this plan`);
+    for (const bad of ['yes', 'plan-123', `PLAN-${'0'.repeat(32)}`, '']) {
+      const m = await call(d, ...GO, '--confirm-plan', bad);
+      expect(m.code, bad).toBe(EXIT.usage);
+      expect(m.err.join('\n')).toContain(CONFIRM_PLAN_MALFORMED);
+    }
+    const digest = await digestOf(d);
+    expect((await call(d, ...GO, '--plan-only', '--confirm-plan', digest)).code).toBe(EXIT.usage);
+    const y = await call(d, ...GO, '--yes', '--confirm-plan', digest);
+    expect(y.code).toBe(EXIT.refused);
+    expect(y.err.join('\n')).toContain(YES_REFUSED);
+    expect(d.calls).toHaveLength(0);
+    expect(spentRecords(d)).toEqual([]);
+    // The digest was never spent by the refused calls: it still approves its plan once.
+    expect((await call(d, ...GO, '--confirm-plan', digest)).code).toBe(EXIT.ok);
+  });
+
+  it('the payback refusal still holds with a matching digest (no --force)', async () => {
+    const d = noQuestion();
+    const args = ['compare', '--change', 'change.patch'];
+    const out = (await call(d, ...args, '--plan-only')).out.join('\n');
+    const digest = /Plan digest: (plan-[0-9a-f]+)/.exec(out)![1]!;
+    const r = await call(d, ...args, '--confirm-plan', digest);
+    expect(r.code).toBe(EXIT.refused);
+    expect(r.err.find((l) => l.startsWith('refused:'))).toMatch(/--monthly-volume/);
+    expect(d.calls).toHaveLength(0);
+    expect(spentRecords(d)).toEqual([]);
+  });
+
+  it('without a digest, a run with no terminal still refuses (the digest line changes nothing)', async () => {
+    const d = fake();
+    await digestOf(d);
+    const r = await call(d, ...GO);
+    expect(r.code).toBe(EXIT.refused);
+    expect(d.calls).toHaveLength(0);
+  });
+});
+
 describe('compare: runs', () => {
   it('runs A/B/A/B, each in a fresh worktree that is removed, prompt on stdin only; writes a schema-valid record', async () => {
     const d = fake();
-    const r = await call(d, ...GO, '--yes', '--runs-per-arm', '6');
+    const r = await call(d, ...GO, APPROVED, '--runs-per-arm', '6');
     expect(r.code).toBe(EXIT.ok);
     expect(d.calls.map((c) => (d.patched.has(c.cwd) ? 'B' : 'A')).join('')).toBe('AB'.repeat(6));
     expect(new Set(d.calls.map((c) => c.cwd)).size).toBe(12);
@@ -275,7 +467,7 @@ describe('compare: runs', () => {
 
   it('identical arms give "not enough evidence"', async () => {
     const d = fake({ cost: (_a, i) => [0.3, 0.5, 0.4, 0.35][i % 4]! });
-    const r = await call(d, ...GO, '--yes', '--runs-per-arm', '4');
+    const r = await call(d, ...GO, APPROVED, '--runs-per-arm', '4');
     expect(r.code).toBe(EXIT.ok);
     expect(r.out[0]).toMatch(/^Not enough evidence/);
     expect(storedRecords(d)[0]!.verdict.code).toBe('not-enough-evidence');
@@ -283,7 +475,7 @@ describe('compare: runs', () => {
 
   it('a model fallback run is excluded and counted', async () => {
     const d = fake({ model: (seq) => (seq === 3 ? 'claude-haiku-4-5' : 'claude-opus-5-5') });
-    expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.ok);
+    expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.ok);
     const [rec] = storedRecords(d);
     expect(rec!.exclusions).toEqual([{ seq: 3, reason: 'model-fallback' }]);
     expect(rec!.result.passes.changed.total + rec!.result.passes.baseline.total).toBe(7);
@@ -291,7 +483,7 @@ describe('compare: runs', () => {
 
   it('a Claude Code version change mid-comparison stops with 4 and an incomplete record', async () => {
     const d = fake({ versions: (n) => (n < 3 ? '2.1.0 (Claude Code)' : '2.1.1 (Claude Code)') });
-    const r = await call(d, ...GO, '--yes');
+    const r = await call(d, ...GO, APPROVED);
     expect(r.code).toBe(EXIT.environment);
     expect(r.err.join('\n')).toContain('changed version');
     expect(storedRecords(d)[0]!.status).toBe('incomplete');
@@ -299,7 +491,7 @@ describe('compare: runs', () => {
 
   it('claude not on PATH exits 4 before anything runs', async () => {
     const d = fake({ versions: () => null });
-    expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.environment);
+    expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.environment);
     expect(d.calls).toHaveLength(0);
   });
 
@@ -319,7 +511,7 @@ describe('compare: runs', () => {
         const prompt = `PROMPT-${body}`;
         const secret = `sk-ant-api03-${key}`;
         const d = fake({ prompt, extraOutput: secret });
-        expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.ok);
+        expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.ok);
         const text = [...d.fs.files.entries()].filter(([p]) => p.startsWith(`${RECORDS}/`)).map(([, t]) => t).join('');
         expect(text.length).toBeGreaterThan(0);
         for (const bad of [prompt, secret, REPO, '/tmp/wt-', 'zelda']) expect(text).not.toContain(bad);
@@ -334,7 +526,7 @@ describe('untrusted fixture config', () => {
   const HOOKS = JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'node hook.js' }] }] } });
   const MCP = JSON.stringify({ mcpServers: { github: { command: 'npx' } } });
   const files = { '.claude/settings.json': HOOKS, '.mcp.json': MCP };
-  const SUB = [...GO, '--runs-per-arm', '1', '--force', '--auth', 'subscription', '--yes'];
+  const SUB = [...GO, '--runs-per-arm', '1', '--force', '--auth', 'subscription', APPROVED];
 
   it('fixture add lists the hooks and MCP servers and warns (stderr), still exit 0', async () => {
     const d = fake({ files });
@@ -373,7 +565,7 @@ describe('untrusted fixture config', () => {
 
   it('api-key mode runs such a fixture with --bare on every call and says the config is skipped', async () => {
     const d = fake({ files });
-    const r = await call(d, ...GO, '--runs-per-arm', '1', '--force', '--yes');
+    const r = await call(d, ...GO, '--runs-per-arm', '1', '--force', APPROVED);
     expect(r.code).toBe(EXIT.ok);
     expect(r.err.join('\n')).toContain('--auth api-key runs use --bare, which does not start them. --bare is not a sandbox');
     expect(d.calls.length).toBe(2);
@@ -383,7 +575,7 @@ describe('untrusted fixture config', () => {
   it('a repo without hooks or MCP servers gets no note in either mode', async () => {
     for (const env of [['ANTHROPIC_API_KEY'], []]) {
       const d = fake({ env, files: { '.claude/settings.json': JSON.stringify({ permissions: { allow: [] } }) } });
-      const r = await call(d, ...GO, '--runs-per-arm', '1', '--force', '--yes', ...(env.length ? [] : ['--auth', 'subscription']));
+      const r = await call(d, ...GO, '--runs-per-arm', '1', '--force', APPROVED, ...(env.length ? [] : ['--auth', 'subscription']));
       expect(r.code).toBe(EXIT.ok);
       expect(r.err.join('\n')).not.toMatch(/Fixture config|refused|Security note/);
     }
@@ -407,14 +599,14 @@ describe('untrusted fixture config', () => {
     expect(out).not.toContain('Refused:');
     expect(out.indexOf(KEY_SET_IN_SUBSCRIPTION)).toBeLessThan(out.indexOf('Plan:'));
     expect((await call(fake({ env: [] }), ...SUB)).err.join('\n')).not.toContain(KEY_SET_IN_SUBSCRIPTION);
-    expect((await call(fake(), ...GO, '--runs-per-arm', '1', '--force', '--yes')).err.join('\n')).not.toContain(KEY_SET_IN_SUBSCRIPTION);
+    expect((await call(fake(), ...GO, '--runs-per-arm', '1', '--force', APPROVED)).err.join('\n')).not.toContain(KEY_SET_IN_SUBSCRIPTION);
   });
 });
 
 describe('report', () => {
   it('re-prints a stored record by id and by file, verdict first; --json is the record', async () => {
     const d = fake();
-    await call(d, ...GO, '--yes');
+    await call(d, ...GO, APPROVED);
     const [rec] = storedRecords(d);
     const byId = await call(d, 'report', rec!.id);
     expect(byId.code).toBe(EXIT.ok);
@@ -427,7 +619,7 @@ describe('report', () => {
 
   it('--redact: same verdict first, share-safe JSON that validates and links to no store, commit or task name', async () => {
     const d = fake();
-    await call(d, ...GO, '--yes');
+    await call(d, ...GO, APPROVED);
     const [rec] = storedRecords(d);
     const text = await call(d, 'report', rec!.id, '--redact');
     expect(text.code).toBe(EXIT.ok);
@@ -464,7 +656,7 @@ describe('helpers', () => {
 describe('compare: auth (R0-12)', () => {
   it('default is api-key: every run gets --bare and the record says auth "api-key"', async () => {
     const d = fake();
-    expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.ok);
+    expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.ok);
     expect(d.calls.length).toBeGreaterThan(0);
     for (const c of d.calls) expect(c.args[0]).toBe('--bare');
     expect(storedRecords(d)[0]!.auth).toBe('api-key');
@@ -472,7 +664,7 @@ describe('compare: auth (R0-12)', () => {
 
   it('api-key without ANTHROPIC_API_KEY exits 4 before any run, naming the flag alternative; --plan-only still plans', async () => {
     const d = fake({ env: [] });
-    for (const argv of [[...GO, '--yes'], [...GO, '--auth', 'api-key', '--yes']]) {
+    for (const argv of [[...GO, APPROVED], [...GO, '--auth', 'api-key', APPROVED]]) {
       const r = await call(d, ...argv);
       expect(r.code).toBe(EXIT.environment);
       expect(r.err.join('\n')).toContain('ANTHROPIC_API_KEY');
@@ -487,7 +679,7 @@ describe('compare: auth (R0-12)', () => {
 
   it('subscription only by explicit flag: notice before the plan, no --bare, needs no key, record says "subscription"', async () => {
     const d = fake({ env: [] });
-    const r = await call(d, ...GO, '--auth', 'subscription', '--yes');
+    const r = await call(d, ...GO, '--auth', 'subscription', APPROVED);
     expect(r.code).toBe(EXIT.ok);
     const notice = r.err.findIndex((l) => l.includes(SUBSCRIPTION_NOTICE));
     const plan = r.err.findIndex((l) => l.startsWith('Plan:'));
@@ -501,19 +693,19 @@ describe('compare: auth (R0-12)', () => {
     expect([...def.out, ...def.err].join('\n')).not.toContain(SUBSCRIPTION_NOTICE);
   });
 
-  it('subscription keeps the caps and the confirmation: no terminal and no --yes refuses with 3', async () => {
+  it('subscription keeps the caps and the confirmation: no terminal refuses with 3', async () => {
     const d = fake({ env: [] });
     expect((await call(d, ...GO, '--auth', 'subscription')).code).toBe(EXIT.refused);
     expect(d.calls).toHaveLength(0);
-    const capped = await call(d, ...GO, '--auth', 'subscription', '--max-runs', '3', '--force', '--yes');
+    const capped = await call(d, ...GO, '--auth', 'subscription', '--max-runs', '3', '--force', APPROVED);
     expect(capped.code).toBe(EXIT.runCap);
     expect(d.calls).toHaveLength(3);
   });
 
   it('an unknown --auth value is a usage error (2) with nothing run', async () => {
     const d = fake();
-    expect((await call(d, ...GO, '--auth', 'oauth', '--yes')).code).toBe(EXIT.usage);
-    expect((await call(d, ...GO, '--auth', '', '--yes')).code).toBe(EXIT.usage);
+    expect((await call(d, ...GO, '--auth', 'oauth', APPROVED)).code).toBe(EXIT.usage);
+    expect((await call(d, ...GO, '--auth', '', APPROVED)).code).toBe(EXIT.usage);
     expect(d.calls).toHaveLength(0);
   });
 
@@ -552,7 +744,7 @@ describe('compare: auth (R0-12)', () => {
             // The real presence check over process.env, and a runner whose output even echoes the key (worst case).
             const d = fake({ extraOutput: key });
             d.hasEnv = nodeDeps().hasEnv;
-            const r = await call(d, ...GO, '--auth', auth, '--yes', ...(json ? ['--json'] : []));
+            const r = await call(d, ...GO, '--auth', auth, APPROVED, ...(json ? ['--json'] : []));
             // Subscription mode with the key set refuses before any run (legal review); the key still never shows.
             expect(r.code).toBe(auth === 'subscription' ? EXIT.refused : EXIT.ok);
             const stored = [...d.fs.files.entries()].filter(([p]) => p.startsWith(`${RECORDS}/`)).map(([, t]) => t);
@@ -649,7 +841,7 @@ describe('compare: model per arm', () => {
   const armOf = (seq: number) => (seq % 2 === 0 ? 'baseline' : 'changed');
   it('two arms on different models: nothing excluded, both models stored and reported', async () => {
     const d = fake({ model: (seq) => (armOf(seq) === 'baseline' ? 'claude-opus-5-5' : 'claude-sonnet-5-5') });
-    const r = await call(d, ...GO, '--yes');
+    const r = await call(d, ...GO, APPROVED);
     expect(r.code).toBe(EXIT.ok);
     const [rec] = storedRecords(d);
     expect(rec!.exclusions).toEqual([]);
@@ -661,7 +853,7 @@ describe('compare: model per arm', () => {
 
   it('a mid-arm model change in one arm is still excluded; the other arm is untouched', async () => {
     const d = fake({ model: (seq) => (armOf(seq) === 'baseline' ? 'claude-opus-5-5' : seq === 5 ? 'claude-haiku-4-5' : 'claude-sonnet-5-5') });
-    expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.ok);
+    expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.ok);
     const [rec] = storedRecords(d);
     expect(rec!.exclusions).toEqual([{ seq: 5, reason: 'model-fallback' }]);
     expect(rec!.versions.modelByArm).toEqual({ baseline: 'claude-opus-5-5', changed: 'claude-sonnet-5-5' });
@@ -679,7 +871,7 @@ describe('compare: model per arm', () => {
   it('a fallback on the first run does not pin the arm when the planned model is known (alias or full id)', async () => {
     for (const planned of ['opus', 'claude-opus-5-5']) {
       const d = fake({ files: { '.claude/settings.json': JSON.stringify({ model: planned }) }, model: (seq) => (seq === 0 ? 'claude-sonnet-5-5' : 'claude-opus-5-5') });
-      expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.ok);
+      expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.ok);
       const [rec] = storedRecords(d);
       expect(rec!.exclusions).toEqual([{ seq: 0, reason: 'model-fallback' }]);
       expect(rec!.versions.modelByArm).toEqual({ baseline: 'claude-opus-5-5', changed: 'claude-opus-5-5' });
@@ -688,7 +880,7 @@ describe('compare: model per arm', () => {
 
   it('a planned model the matcher cannot read (opusplan) keeps the first-counted-run pin', async () => {
     const d = fake({ files: { '.claude/settings.json': '{"model":"opusplan"}' }, model: (seq) => (seq === 0 ? 'claude-sonnet-5-5' : 'claude-opus-5-5') });
-    expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.ok);
+    expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.ok);
     const [rec] = storedRecords(d);
     expect(rec!.versions.modelByArm).toEqual({ baseline: 'claude-sonnet-5-5', changed: 'claude-opus-5-5' });
   });
@@ -698,7 +890,7 @@ describe('compare: model per arm', () => {
     await fc.assert(
       fc.asyncProperty(fc.array(models, { minLength: 8, maxLength: 8 }), async (seqModels) => {
         const d = fake({ model: (seq) => seqModels[seq]! });
-        expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.ok);
+        expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.ok);
         const [rec] = storedRecords(d);
         const first = { baseline: seqModels[0]!, changed: seqModels[1]! };
         const expected = seqModels.flatMap((m, seq) => (m !== first[armOf(seq)] ? [{ seq, reason: 'model-fallback' }] : []));
@@ -718,7 +910,7 @@ describe('compare: model per (arm, fixture)', () => {
 
   it('two fixtures configured with different models: nothing excluded (failing before: every f2 run was a fallback)', async () => {
     const d = fake({ files: settings('opus'), second: { files: settings('sonnet') }, model: (_seq, fixture) => byFixture(fixture) });
-    const r = await call(d, ...GO, '--yes', '--force');
+    const r = await call(d, ...GO, APPROVED, '--force');
     expect(r.code, r.err.join('\n')).toBe(EXIT.ok);
     const [rec] = storedRecords(d);
     expect(validateRecord(rec)).toEqual([]);
@@ -730,7 +922,7 @@ describe('compare: model per (arm, fixture)', () => {
   it('fixtures with no configured model share one pin per arm: a fixture whose runs report another model is excluded', async () => {
     // Both inherit the same user or environment model, so a different model on f2 is a fallback (QA review).
     const d = fake({ second: {}, model: (_seq, fixture) => byFixture(fixture) });
-    expect((await call(d, ...GO, '--yes', '--force')).code).toBe(EXIT.ok);
+    expect((await call(d, ...GO, APPROVED, '--force')).code).toBe(EXIT.ok);
     const [rec] = storedRecords(d);
     const f2 = rec!.runs.filter((x) => x.fixture === 'f2').map((x) => ({ seq: x.seq, reason: 'model-fallback' }));
     expect(f2.length).toBeGreaterThan(0);
@@ -744,7 +936,7 @@ describe('compare: model per (arm, fixture)', () => {
   // (seq 6, 10, 14) is excluded, and `versions.modelByArm` (f1's pin) hides it from the T1 protocol check.
   it('review – fixtures sharing one configured model (here none) share one pin per arm', async () => {
     const d = fake({ second: {}, model: (seq) => (seq === 2 ? 'claude-sonnet-5-5' : 'claude-opus-5-5') });
-    expect((await call(d, ...GO, '--yes', '--force')).code).toBe(EXIT.ok);
+    expect((await call(d, ...GO, APPROVED, '--force')).code).toBe(EXIT.ok);
     expect(storedRecords(d)[0]!.exclusions).toEqual([{ seq: 2, reason: 'model-fallback' }]);
   });
 
@@ -759,7 +951,7 @@ describe('compare: model per (arm, fixture)', () => {
         return seq === switched ? 'claude-haiku-4-5' : byFixture(fixture);
       },
     });
-    expect((await call(d, ...GO, '--yes', '--force')).code).toBe(EXIT.ok);
+    expect((await call(d, ...GO, APPROVED, '--force')).code).toBe(EXIT.ok);
     const [rec] = storedRecords(d);
     expect(switched).toBeGreaterThan(0);
     expect(rec!.exclusions).toEqual([{ seq: switched, reason: 'model-fallback' }]);
@@ -771,7 +963,7 @@ describe('compare: model per (arm, fixture)', () => {
     await fc.assert(
       fc.asyncProperty(fc.array(models, { minLength: 16, maxLength: 16 }), config, config, async (seqModels, c1, c2) => {
         const d = fake({ ...(c1 ? { files: settings(c1) } : {}), second: c2 ? { files: settings(c2) } : {}, model: (seq) => seqModels[seq]! });
-        expect((await call(d, ...GO, '--yes', '--force')).code).toBe(EXIT.ok);
+        expect((await call(d, ...GO, APPROVED, '--force')).code).toBe(EXIT.ok);
         const [rec] = storedRecords(d);
         // Oracle: one pin per arm and configured value (the patch leaves settings.json alone, so both arms read it).
         const first = new Map<string, string>();
@@ -797,7 +989,7 @@ describe('compare: model per (arm, fixture)', () => {
 describe('compare: Ctrl-C', () => {
   it('an interrupted run stops scheduling, removes every worktree, writes a valid incomplete record of the runs done, exits 5', async () => {
     const d = fake({ interruptAt: 3 });
-    const r = await call(d, ...GO, '--yes');
+    const r = await call(d, ...GO, APPROVED);
     expect(r.code).toBe(EXIT.runCap);
     expect(r.err.join('\n')).toContain('stopped: interrupted (SIGINT)');
     // Calls 0-2 finished; call 3 was interrupted (the fake throws before logging it); nothing ran after it.
@@ -813,7 +1005,7 @@ describe('compare: Ctrl-C', () => {
 
   it('an interrupt in the first run stores an incomplete record with no runs (exit 5)', async () => {
     const d = fake({ interruptAt: 0 });
-    expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.runCap);
+    expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.runCap);
     const [rec] = storedRecords(d);
     expect(rec!.status).toBe('incomplete');
     expect(rec!.runs).toEqual([]);
@@ -826,13 +1018,13 @@ describe('compare: Ctrl-C', () => {
 describe('compare: the verdict of an interrupted record is capped at "likely saving"', () => {
   it('the same 7 runs: stopped by the run cap → measured saving; interrupted → likely saving, stop "interrupted" (failing before)', async () => {
     const capped = fake();
-    expect((await call(capped, ...GO, '--yes', '--force', '--max-runs', '7')).code).toBe(EXIT.runCap);
+    expect((await call(capped, ...GO, APPROVED, '--force', '--max-runs', '7')).code).toBe(EXIT.runCap);
     const [cap] = storedRecords(capped);
     expect(cap!.stop).toBe('run-cap');
     expect(cap!.verdict.code).toBe('measured-saving');
 
     const stopped = fake({ interruptAt: 7 });
-    const r = await call(stopped, ...GO, '--yes');
+    const r = await call(stopped, ...GO, APPROVED);
     expect(r.code).toBe(EXIT.runCap);
     const [rec] = storedRecords(stopped);
     expect(validateRecord(rec)).toEqual([]);
@@ -849,7 +1041,7 @@ describe('compare: the verdict of an interrupted record is capped at "likely sav
 
   it('a complete record has no stop field', async () => {
     const d = fake();
-    expect((await call(d, ...GO, '--yes')).code).toBe(EXIT.ok);
+    expect((await call(d, ...GO, APPROVED)).code).toBe(EXIT.ok);
     expect(storedRecords(d)[0]!.stop).toBeUndefined();
   });
 });
@@ -857,7 +1049,7 @@ describe('compare: the verdict of an interrupted record is capped at "likely sav
 describe('compare: an environment error mid-comparison keeps the completed runs', () => {
   it('git timing out at run 4 stops scheduling, removes every worktree, stores a valid incomplete record of runs 0-3, exits 4', async () => {
     const d = fake({ gitTimeoutAt: 4 + 1 });
-    const r = await call(d, ...GO, '--yes');
+    const r = await call(d, ...GO, APPROVED);
     expect(r.code).toBe(EXIT.environment);
     const [rec] = storedRecords(d);
     expect(validateRecord(rec)).toEqual([]);
@@ -873,7 +1065,7 @@ describe('compare: an environment error mid-comparison keeps the completed runs'
 
   it('an error before the first completed run keeps the old behaviour: exit 4, no record', async () => {
     const d = fake({ gitTimeoutAt: 0 + 1 });
-    const r = await call(d, ...GO, '--yes');
+    const r = await call(d, ...GO, APPROVED);
     expect(r.code).toBe(EXIT.environment);
     expect(d.calls).toHaveLength(0);
     expect(r.err.join('\n')).toContain('git timed out after 120 s (machine busy?)');
@@ -884,7 +1076,7 @@ describe('compare: an environment error mid-comparison keeps the completed runs'
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 0, max: 7 }), async (k) => {
         const d = fake({ gitTimeoutAt: k + 1 });
-        const r = await call(d, ...GO, '--yes');
+        const r = await call(d, ...GO, APPROVED);
         expect(r.code).toBe(EXIT.environment);
         expect([...d.worktreesRemoved].sort()).toEqual([...d.worktreesMade].sort());
         expect(d.worktreesMade).toHaveLength(k + 1);
@@ -903,7 +1095,7 @@ describe('compare: an environment error mid-comparison keeps the completed runs'
 
   it('a failing worktree removal after a completed run is the cause: the run is kept, the record is incomplete, exit 4', async () => {
     const d = fake({ removeThrowsAt: 2 + 1 });
-    const r = await call(d, ...GO, '--yes');
+    const r = await call(d, ...GO, APPROVED);
     expect(r.code).toBe(EXIT.environment);
     const [rec] = storedRecords(d);
     expect(rec!.runs.map((x) => x.seq)).toEqual([0, 1, 2]);
@@ -913,7 +1105,7 @@ describe('compare: an environment error mid-comparison keeps the completed runs'
 
   it('any other error after a completed run also keeps the runs; a bug exits 1, not 4', async () => {
     const d = fake({ bugAt: 2 });
-    const r = await call(d, ...GO, '--yes');
+    const r = await call(d, ...GO, APPROVED);
     expect(r.code).toBe(EXIT.internal);
     const [rec] = storedRecords(d);
     expect(validateRecord(rec)).toEqual([]);

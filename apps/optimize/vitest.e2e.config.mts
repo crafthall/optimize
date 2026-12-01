@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-// E2E of the built CLI (dist/crafthall-optimize.mjs) in a clean HOME with Crafthall HQ absent (R0-14).
+// E2E of the built CLI (dist/crafthall-optimize.mjs) in a clean HOME with Crafthall absent (R0-14).
 export default defineConfig({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/optimize-e2e',
