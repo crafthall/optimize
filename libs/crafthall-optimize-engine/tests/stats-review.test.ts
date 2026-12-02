@@ -88,16 +88,24 @@ describe('review: a task arm with one run', () => {
 // Exact coverage of the quality bound by binomial enumeration (independent of the engine's beta function).
 const logChoose = (n: number, k: number) => { let s = 0; for (let i = 1; i <= k; i++) s += Math.log((n - k + i) / i); return s; };
 const pmf = (n: number, k: number, p: number) => (p <= 0 ? (k === 0 ? 1 : 0) : p >= 1 ? (k === n ? 1 : 0) : Math.exp(logChoose(n, k) + k * Math.log(p) + (n - k) * Math.log(1 - p)));
+/**
+ * Worst coverage over the grid of true pass rates.: the bound depends only on the counts (xa, xc), so it is
+ * computed once per n – (n + 1)² calls – not again at every grid point, which made this test 270 s under load.
+ */
 function minCoverage(n: number): number {
+  const counts = Array.from({ length: n + 1 }, (_, x) => x);
+  const bound = counts.map((xa) => counts.map((xc) => qualityBound({ baseline: { passed: xa, total: n }, changed: { passed: xc, total: n } })!.maxDropPp));
   let worst = 1;
   for (let pa = 0.5; pa <= 1 + 1e-9; pa += 0.05)
     for (let pc = 0; pc <= pa + 1e-9; pc += 0.025) {
       const drop = 100 * (pa - pc);
+      const baselinePmf = counts.map((xa) => pmf(n, xa, Math.min(1, pa)));
+      const changedPmf = counts.map((xc) => pmf(n, xc, pc));
       let cov = 0;
-      for (let xa = 0; xa <= n; xa++)
-        for (let xc = 0; xc <= n; xc++) {
-          const w = pmf(n, xa, Math.min(1, pa)) * pmf(n, xc, pc);
-          if (w > 1e-15 && qualityBound({ baseline: { passed: xa, total: n }, changed: { passed: xc, total: n } })!.maxDropPp >= drop - 1e-9) cov += w;
+      for (const xa of counts)
+        for (const xc of counts) {
+          const w = baselinePmf[xa]! * changedPmf[xc]!;
+          if (w > 1e-15 && bound[xa]![xc]! >= drop - 1e-9) cov += w;
         }
       worst = Math.min(worst, cov);
     }

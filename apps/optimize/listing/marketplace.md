@@ -6,7 +6,7 @@ Count your Claude Code token use, get ranked fixes to try (estimated, not measur
 
 ## Body
 
-Crafthall Optimize looks at how your Claude Code setup uses tokens and helps you test a change before you keep it. Version 0.6.0, beta. Free, MIT licence.
+Crafthall Optimize looks at how your Claude Code setup uses tokens and helps you test a change before you keep it. Version 0.7.0, beta. Free, MIT licence.
 
 **What it does**
 

@@ -20,7 +20,7 @@ const OPEN_MAX = 1e9;
 const segment = fc.stringMatching(/^[A-Za-z0-9_][A-Za-z0-9._ -]{0,15}$/).filter((s) => s !== '.' && s !== '..');
 /**
  * Repo-relative paths (REPO_RELATIVE_PATH has look-aheads fast-check cannot invert): any path of plain segments, plus
- * agent and skill files so a change that touches the team is common. Filtered by the schema pattern itself.
+ * agent and skill files so a change that touches the agents is common. Filtered by the schema pattern itself.
  */
 export const repoPathArb: Arbitrary<string> = fc
   .oneof(
