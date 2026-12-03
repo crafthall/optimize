@@ -43,7 +43,11 @@ export function parse<O extends ParseArgsOptionsConfig>(args: readonly string[],
   try {
     return parseArgs({ args: [...args], options, allowPositionals: true, strict: true } as const);
   } catch (e) {
-    throw new UsageError(e instanceof Error ? e.message.replace(/\. To specify a positional argument.*$/s, '') : String(e));
+    // Node's parseArgs says "Unknown option '--x'"; every other usage error of this CLI is lower case with double quotes
+    // and names --help (operation feedback audit).
+    const msg = e instanceof Error ? e.message.replace(/\. To specify a positional argument.*$/s, '') : String(e);
+    const unknown = /^Unknown option '([^']+)'/.exec(msg);
+    throw new UsageError(unknown ? `unknown option "${unknown[1]}". Run \`${BIN} --help\`.` : msg);
   }
 }
 

@@ -4,6 +4,8 @@ export default defineConfig({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/optimize',
   test: {
+    // Per checkout: the default node_modules/.vitest-cache is shared by worktrees that link node_modules.
+    fsModuleCachePath: `${import.meta.dirname}/../../.vitest-cache`,
     name: 'optimize',
     watch: false,
     environment: 'node',

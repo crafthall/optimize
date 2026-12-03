@@ -4,6 +4,8 @@ export default defineConfig({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/libs/crafthall-optimize-engine',
   test: {
+    // Per checkout: the default node_modules/.vitest-cache is shared by worktrees that link node_modules.
+    fsModuleCachePath: `${import.meta.dirname}/../../.vitest-cache`,
     name: 'crafthall-optimize-engine',
     watch: false,
     environment: 'node',

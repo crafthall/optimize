@@ -115,7 +115,7 @@ describe('import-usage', () => {
     ['a missing usage file', ['import-usage', '--usage-file', 'nope.txt'], null, /--usage-file was not found/],
     ['--otel (not built yet)', ['import-usage', '--otel', 'x.json'], null, /--otel is not built yet/],
     ['a positional argument', ['import-usage', 'rows.txt'], null, /unexpected argument/],
-    ['an unknown flag', ['import-usage', '--nope'], null, /Unknown option/],
+    ['an unknown flag', ['import-usage', '--nope'], null, /unknown option "--nope"/],
     ['an empty transcripts folder', ['import-usage', '--read-transcripts', `${HOME}/.claude/projects/none`], null, /no session records/],
   ])('%s → exit 2 on stderr', (_n, argv, stdin, message) => {
     const r = call(fake({}, stdin).deps, ...argv);

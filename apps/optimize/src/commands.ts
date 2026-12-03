@@ -28,6 +28,16 @@ export const COMMANDS: readonly CommandSpec[] = [
 ];
 
 /** The command whose path is a prefix of argv, longest match first. */
+/**
+ * The subcommands of a command group (`fixture`, `config`) when `argv` names only the group, so the CLI can say what
+ * to add instead of calling a real command unknown (operation feedback audit). Undefined for anything else.
+ */
+export function groupSubcommands(argv: readonly string[]): string[] | undefined {
+  const [first, second] = argv;
+  const subs = COMMANDS.filter((c) => c.path.length > 1 && c.path[0] === first).map((c) => c.path[1]!);
+  return subs.length && (second === undefined || second.startsWith('-')) ? subs : undefined;
+}
+
 export function matchCommand(argv: readonly string[]): CommandSpec | undefined {
   return [...COMMANDS].sort((a, b) => b.path.length - a.path.length).find((c) => c.path.every((w, i) => argv[i] === w));
 }

@@ -58,6 +58,21 @@ describe('crafthall-optimize binary (built)', () => {
     expect(r.stderr).toContain('unknown command');
   });
 
+  it('operation feedback: every usage error and refusal is one line on stderr with a non-zero exit, nothing on stdout', () => {
+    const cases = [['nope'], ['--frob'], ['fixture'], ['config'], ['fixture', 'add'], ['fixture', 'remove'], ['config', 'set'], ['config', 'set', 'billing', 'nope'], ['report'], ['report', 'missing.json'], ['report', 'missing.json', '--frob'], ['usage', '--days', 'x'], ['import-usage', '--nope'], ['compare'], ['compare', '--frob']];
+    for (const argv of cases) {
+      const r = runBin(...argv);
+      const what = argv.join(' ');
+      expect(r.status, what).not.toBe(0);
+      expect(r.stdout, what).toBe('');
+      expect(r.stderr.trimEnd().split('\n'), what).toHaveLength(1);
+      expect(r.stderr.startsWith('crafthall-optimize: '), what).toBe(true);
+      expect(r.stderr, what).not.toMatch(/\n\s+at /);
+    }
+    expect(runBin('fixture').stderr).toBe('crafthall-optimize: "fixture" needs a subcommand: add, list, remove. Run `crafthall-optimize --help`.\n');
+    expect(runBin('compare', '--frob').stderr).toBe('crafthall-optimize: unknown option "--frob". Run `crafthall-optimize --help`.\n');
+  });
+
   it('creates no file in HOME or the working directory', () => {
     expect(readdirSync(home)).toEqual([]);
     expect(readdirSync(cwd)).toEqual([]);

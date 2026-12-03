@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION } from '@crafthall/optimize-engine';
 import { EXIT, helpText, run, versionLine } from '../src/cli';
-import { COMMANDS, matchCommand } from '../src/commands';
+import { UsageError, parse } from '../src/fixture';
+import { COMMANDS, groupSubcommands, matchCommand } from '../src/commands';
 import { BIN_NAME, CLI_VERSION, RELEASE_LABEL } from '../src/brand';
 
 const call = (...argv: string[]) => {
@@ -34,6 +35,16 @@ describe('crafthall-optimize router', () => {
     expect(call('frobnicate')).toMatchObject({ code: EXIT.usage, out: '' });
     expect(call('--frob').err).toContain('unknown option');
     expect(call('fixture').code).toBe(EXIT.usage);
+  });
+
+  it('operation feedback: a command group alone names its subcommands; an unknown option uses the CLI wording', () => {
+    expect(call('fixture')).toEqual({ code: EXIT.usage, out: '', err: `${BIN_NAME}: "fixture" needs a subcommand: add, list, remove. Run \`${BIN_NAME} --help\`.` });
+    expect(call('config', '--json').err).toContain('"config" needs a subcommand: set.');
+    expect(groupSubcommands(['fixture', 'add'])).toBeUndefined();
+    expect(groupSubcommands(['compare'])).toBeUndefined();
+    // Node's parseArgs wording is normalized: lower case, quoted, names --help – the same as an unknown command.
+    expect(() => parse(['--frob'], {})).toThrow(new UsageError(`unknown option "--frob". Run \`${BIN_NAME} --help\`.`));
+    expect(() => parse(['--frob'], {})).toThrow(UsageError);
   });
 
   it('a command not built yet exits 2 and names its issue', () => {

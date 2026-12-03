@@ -2,7 +2,7 @@
 // Exit codes (release r0 §4): 0 done, 1 internal error (main.ts), 2 usage error, 3 refused by a guard,
 // 4 environment error, 5 run cap reached or interrupted (Ctrl-C).
 import { SCHEMA_VERSION } from '@crafthall/optimize-engine';
-import { COMMANDS, matchCommand } from './commands';
+import { COMMANDS, groupSubcommands, matchCommand } from './commands';
 import { BIN_NAME, CLI_VERSION, DISPLAY_VERSION, PRODUCT_NAME } from './brand';
 import type { CliDeps } from './deps';
 import { configSet } from './billing';
@@ -95,6 +95,11 @@ export function run(argv: readonly string[], io: Io, deps?: CliDeps): number | P
     return EXIT.ok;
   }
   const command = matchCommand(argv);
+  const subs = command ? undefined : groupSubcommands(argv);
+  if (subs) {
+    io.err(`${BIN_NAME}: "${first}" needs a subcommand: ${subs.join(', ')}. Run \`${BIN_NAME} --help\`.`);
+    return EXIT.usage;
+  }
   if (!command) {
     io.err(`${BIN_NAME}: unknown ${first.startsWith('-') ? 'option' : 'command'} "${first}". Run \`${BIN_NAME} --help\`.`);
     return EXIT.usage;

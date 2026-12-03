@@ -117,7 +117,7 @@ describe('fixture add', () => {
     [['fixture', 'add', 'f1', '--prompt', 'tasks/f1.md', '--check', 'x'.repeat(501)], 'longer than 500'],
     [['fixture', 'add', 'f1', '--prompt', 'tasks/f1.md', '--check', 'x', '--timeout-min', '0'], '--timeout-min'],
     [['fixture', 'add', 'f1', '--prompt', 'tasks/f1.md', '--check', 'x', '--max-budget-usd', '101'], '--max-budget-usd'],
-    [['fixture', 'add', 'f1', '--prompt', 'tasks/f1.md', '--check', 'x', '--frob'], 'Unknown option'],
+    [['fixture', 'add', 'f1', '--prompt', 'tasks/f1.md', '--check', 'x', '--frob'], 'unknown option "--frob"'],
     [['fixture', 'add', 'f1', '--prompt', 'tasks/f1.md', '--check', 'x', '--commit', 'nope'], 'unknown commit "nope"'],
     [['fixture', 'add', 'f1', '--prompt', 'tasks/missing.md', '--check', 'x'], 'prompt file not found'],
     [['fixture', 'add', 'f1', '--prompt', '../outside.md', '--check', 'x'], 'must be inside the repository'],
