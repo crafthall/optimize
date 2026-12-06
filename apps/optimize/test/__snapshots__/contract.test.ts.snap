@@ -70,7 +70,7 @@ content, tool output, secrets, credentials, absolute paths, user or host names, 
 `;
 
 exports[`--help snapshots (contract: a change to the interface shows up in review) > usage --help 1`] = `
-"Usage: crafthall-optimize usage [--read-transcripts <dir>] [--days <n>] [--usage-file <file|->] [--json]
+"Usage: crafthall-optimize usage [--read-transcripts <dir> | --worktrees] [--days <n>] [--usage-file <file|->] [--rate-limits <file|->] [--json]
 
 Tokens this repository's Claude Code sessions used (last 7 days by default), where they went (D1-D6, estimated) and ranked fixes; reads usage fields only."
 `;

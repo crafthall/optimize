@@ -2,15 +2,21 @@
 // main conversation vs subagents, top sessions – the share behind each non-native check D1–D6, and the ranked fixes
 // of import-usage. Default source: this repository's project folder under ~/.claude/projects/ (the repo path with every
 // character that is not a letter or digit replaced by `-`, the way Claude Code names it); `--read-transcripts <dir>`
-// reads another folder. Reads usage fields only (transcripts.ts), stores nothing, makes no network call.
+// reads another folder; `--worktrees` reads the project folder of every registered worktree of this repository
+// and counts a request found in two of them once. Reads usage fields only (transcripts.ts), stores nothing, makes no network call.
 import { isAbsolute, resolve } from 'node:path';
 import {
   analyzeUsage,
+  branchIdentities,
   claudeProjectFolder,
   DEFAULT_USAGE_DAYS,
   formatTokenUsage,
   MAX_USAGE_DAYS,
+  parseWorktreeBranches,
+  parseWorktreeList,
   projectFolderName,
+  projectFolders,
+  RateLimitsError,
   readUsageFolder as readUsageFolderFrom,
   UsageParseError,
   UsageSourceError,
@@ -46,6 +52,8 @@ export function usageReport(args: readonly string[], deps: CliDeps): { report: T
     'read-transcripts': { type: 'string' },
     days: { type: 'string' },
     'usage-file': { type: 'string' },
+    'rate-limits': { type: 'string' },
+    worktrees: { type: 'boolean' },
     json: { type: 'boolean' },
   });
   if (positionals.length) throw new UsageError(`unexpected argument "${positionals[0]}"`);
@@ -61,7 +69,30 @@ export function usageReport(args: readonly string[], deps: CliDeps): { report: T
     usageText = text;
   }
 
+  //: a recorded rate_limits sample (the JSON Claude Code passes to a status-line command), shown beside the totals.
+  let rateLimitsText: string | null = null;
+  const rateFile = values['rate-limits'];
+  if (rateFile !== undefined) {
+    const text = rateFile === '-' ? (deps.readStdin?.() ?? '') : deps.readFile(abs(rateFile));
+    if (text === undefined) throw new UsageError('the --rate-limits file was not found or is not a file');
+    rateLimitsText = text;
+  }
+
   const given = values['read-transcripts'];
+  //: --worktrees reads the project folder of every registered worktree of this repository (git worktree list).
+  const withWorktrees = values.worktrees === true;
+  if (withWorktrees && given !== undefined) throw new UsageError('--worktrees and --read-transcripts cannot be used together');
+  let dirs: string[] | undefined;
+  let worktreeBranches: string[] = [];
+  if (withWorktrees) {
+    const home = deps.homeDir?.() ?? null;
+    if (!home) throw new UsageError('cannot find your home directory, so the worktrees\' session folders cannot be found');
+    const list = deps.git.worktreeList?.(repoRoot) ?? '';
+    const roots = parseWorktreeList(list);
+    if (!roots.length) throw new UsageError('git could not list the worktrees of this repository');
+    dirs = projectFolders(home, roots);
+    worktreeBranches = parseWorktreeBranches(list).flatMap(branchIdentities);
+  }
   let dir: string;
   if (given !== undefined) dir = abs(given);
   else {
@@ -79,13 +110,15 @@ export function usageReport(args: readonly string[], deps: CliDeps): { report: T
       days,
       now: deps.now(),
       usageText,
-      identities: [...deps.git.identities(repoRoot), ...deps.machineIdentities()],
+      identities: [...deps.git.identities(repoRoot), ...worktreeBranches, ...deps.machineIdentities()],
       home: deps.homeDir?.() ?? undefined,
       bin: BIN_NAME,
+      rateLimitsText,
+      ...(dirs ? { sessionsDirs: dirs } : {}),
     });
     return { report, json: values.json === true };
   } catch (e) {
-    if (e instanceof UsageParseError) throw new UsageError(e.message);
+    if (e instanceof UsageParseError || e instanceof RateLimitsError) throw new UsageError(e.message);
     if (e instanceof UsageSourceError)
       throw new UsageError(
         given !== undefined

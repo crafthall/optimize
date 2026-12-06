@@ -23,6 +23,13 @@ export interface RequestFields {
   output: number;
   /** `message.model` of the request (an id such as `claude-opus-5-5`), null when absent or not an id. */
   model?: string | null;
+  /**: the record's `attributionAgent` (the agent type Claude Code charged the request to), when it is an id. */
+  agent?: string | null;
+  /**: the record's `attributionSkill` (the skill Claude Code charged the request to), when it is an id. */
+  skill?: string | null;
+  /**: the request's `requestId` (or message id), so the same request read from two worktree folders counts once;
+   * null when the record has neither. An opaque id: never printed. */
+  key?: string | null;
 }
 
 export interface ToolResultFields {
@@ -73,6 +80,9 @@ function contentChars(content: unknown): number {
 const KNOWN_TYPES = new Set(['assistant', 'user']);
 /** Model ids are kept only when they look like an id (never free text). */
 const MODEL_ID = /^[A-Za-z0-9<][A-Za-z0-9._:@/\-[\]<>]{0,99}$/;
+/**: agent and skill names are kept only when they look like a name (never free text). */
+export const ATTRIBUTION_ID = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,99}$/;
+const attribution = (v: unknown): string | null => (typeof v === 'string' && ATTRIBUTION_ID.test(v) ? v : null);
 
 /** Reads one session file (JSON Lines). Pure; never throws. */
 export function readSessionFields(jsonl: string, stats?: TranscriptStats): SessionFields {
@@ -143,6 +153,9 @@ export function readSessionFields(jsonl: string, stats?: TranscriptStats): Sessi
         read: num(usage['cache_read_input_tokens']),
         output: num(usage['output_tokens']),
         model: typeof model === 'string' && MODEL_ID.test(model) ? model : null,
+        agent: attribution(rec['attributionAgent']),
+        skill: attribution(rec['attributionSkill']),
+        key,
       });
     } else if (Array.isArray(content)) {
       for (const b of content) {

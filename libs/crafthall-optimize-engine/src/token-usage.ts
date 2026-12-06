@@ -26,6 +26,8 @@ import {
   type HypothesisSource,
 } from './hypotheses';
 import type { RequestFields, SessionFields, ToolResultFields, TranscriptStats } from './transcripts';
+import { formatSources, sourcesSchema, type UsageSources } from './worktrees';
+import { formatLimits, formatProvenance, limitsSchema, provenanceSchema, reconcileLimits, USAGE_PROVENANCE, type FigureProvenance, type LimitReconciliation, type RateLimitSample } from './provenance';
 
 export const TOKEN_USAGE_KIND = 'crafthall-optimize/token-usage';
 export const TOKEN_USAGE_FORMAT = 1;
@@ -90,8 +92,18 @@ export interface TokenUsageReport {
   byDay: (TokenComponents & { day: string; requests: number })[];
   byRole: { main: TokenComponents & { requests: number }; subagents: TokenComponents & { requests: number } };
   topSessions: { id: string; requests: number; tokens: number; share: number; subagentTokens: number }[];
+  /**: tokens by the agent Claude Code charged each request to; the rows partition the totals exactly. */
+  byAgent: (TokenComponents & { agent: string; requests: number })[];
+  /**: tokens of the requests Claude Code charged to a skill; requests with no skill are not listed. */
+  bySkill: (TokenComponents & { skill: string; requests: number })[];
   checks: CheckShare[];
   improvements: Improvement[];
+  /**: where every figure comes from (official, derived, estimate). */
+  provenance: FigureProvenance[];
+  /**: Claude Code's rate_limits sample beside this repository's tokens in the same windows; null without a sample. */
+  limits: LimitReconciliation[] | null;
+  /**: the session folders the totals cover (one repository folder, or the selected worktrees); counts only. */
+  sources?: UsageSources;
   inputs: {
     source: 'project-folder' | 'read-transcripts';
     sessionFiles: number;
@@ -111,6 +123,8 @@ export interface UsageSession {
   id: string;
   subagent: boolean;
   fields: SessionFields;
+  /**: the agent type of a subagent file (its `.meta.json`), when recorded. */
+  agentType?: string;
 }
 
 export interface TokenUsageInput extends Omit<HypothesisInput, 'transcripts'> {
@@ -119,6 +133,8 @@ export interface TokenUsageInput extends Omit<HypothesisInput, 'transcripts'> {
   now: Date;
   days: number;
   source: 'project-folder' | 'read-transcripts';
+  /**: a recorded rate_limits sample (parseRateLimits), or none. */
+  rateLimits?: readonly RateLimitSample[] | null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -158,6 +174,16 @@ function addRequest(c: TokenComponents, r: RequestFields): void {
 }
 
 const isSubagent = (s: UsageSession, r: RequestFields): boolean => s.subagent || r.sidechain;
+/**: the row of a request that no agent was charged for in the main conversation. */
+export const MAIN_CONVERSATION = 'main conversation';
+/**: a subagent request with no recorded agent type (older Claude Code versions). */
+export const UNNAMED_SUBAGENT = 'subagent, type not recorded';
+/**
+ * The agent a request counts for: the agent Claude Code charged it to (`attributionAgent`), else the subagent file's
+ * agent type, else the main conversation (or an unnamed subagent for a sidechain request). Every request has exactly one.
+ */
+export const agentOf = (s: UsageSession, r: RequestFields): string => r.agent ?? (isSubagent(s, r) ? (s.agentType ?? UNNAMED_SUBAGENT) : MAIN_CONVERSATION);
+const rows = <T extends { total: number }>(m: Map<string, T>): [string, T][] => [...m.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]));
 const utcDay = (t: number): string => new Date(t).toISOString().slice(0, 10);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -330,10 +356,20 @@ export function buildTokenUsage(input: TokenUsageInput): TokenUsageReport {
   const main = { ...emptyComponents(), requests: 0 };
   const subagents = { ...emptyComponents(), requests: 0 };
   const bySession = new Map<string, { requests: number; tokens: number; subagentTokens: number }>();
+  const agentMap = new Map<string, TokenComponents & { requests: number }>();
+  const skillMap = new Map<string, TokenComponents & { requests: number }>();
+  const bump = (m: Map<string, TokenComponents & { requests: number }>, k: string, r: RequestFields) => {
+    const c = m.get(k) ?? { ...emptyComponents(), requests: 0 };
+    addRequest(c, r);
+    c.requests++;
+    m.set(k, c);
+  };
   let requests = 0;
   for (const s of sessions)
     for (const r of s.fields.requests) {
       requests++;
+      bump(agentMap, agentOf(s, r), r);
+      if (r.skill) bump(skillMap, r.skill, r);
       addRequest(totals, r);
       const m = r.model ?? 'unknown model';
       const mc = models.get(m) ?? { ...emptyComponents(), requests: 0 };
@@ -394,8 +430,12 @@ export function buildTokenUsage(input: TokenUsageInput): TokenUsageReport {
     byDay: [...dayMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, c]) => ({ day, ...c })),
     byRole: { main, subagents },
     topSessions,
+    byAgent: rows(agentMap).map(([agent, c]) => ({ agent, ...c })),
+    bySkill: rows(skillMap).map(([skill, c]) => ({ skill, ...c })),
     checks,
     improvements,
+    provenance: USAGE_PROVENANCE.map((p) => ({ ...p })),
+    limits: input.rateLimits?.length ? reconcileLimits(input.rateLimits, input.sessions, input.now) : null,
     inputs: {
       source: input.source,
       sessionFiles: input.sessions.filter((s) => !s.subagent).length,
@@ -443,6 +483,11 @@ export function formatTokenUsage(rep: TokenUsageReport): string[] {
     ]),
     '',
   );
+  if (rep.byAgent.length) lines.push('By agent (the agent Claude Code charged each request to; the rows add up to the total):', ...table(rep.byAgent.map((a) => [a.agent, a.total, `${group(a.requests)} requests`])), '');
+  if (rep.bySkill.length) {
+    const skilled = rep.bySkill.reduce((n, s) => n + s.total, 0);
+    lines.push(`By skill (requests Claude Code charged to a skill; ${pctOf(skilled).trim()} of the tokens, the rest ran with no skill):`, ...table(rep.bySkill.map((x) => [x.skill, x.total, `${group(x.requests)} requests`])), '');
+  }
   if (rep.topSessions.length) {
     lines.push('Top sessions (by tokens):');
     rep.topSessions.forEach((s, i) => lines.push(`  ${i + 1}. ${s.id}  ${group(s.tokens)} tokens (${formatPercent(s.share)}), ${group(s.requests)} requests, ${group(s.subagentTokens)} in subagents`));
@@ -472,10 +517,13 @@ export function formatTokenUsage(rep: TokenUsageReport): string[] {
     }
   } else lines.push(`How to improve: the checks found no change to suggest (${ESTIMATED_NOT_MEASURED}).`);
   const i = rep.inputs;
+  if (rep.limits) lines.push('', ...formatLimits(rep.limits).slice(0, -1));
   lines.push(
     '',
     `Read: ${i.source === 'project-folder' ? "Claude Code's transcript folder of this workspace (~/.claude/projects/)" : 'the folder given to --read-transcripts'} – ${i.sessionFiles} session files and ${i.subagentFiles} subagent files (usage fields only; ${i.requests} requests in the window, ${i.requestsOutsideWindow} older, ${i.undatedRequests} undated; ${i.unknownRecords} records of other types and ${i.malformedLines} malformed lines skipped); ${i.configFiles} config files; ${i.usageRows} pasted /usage rows.`,
+    ...formatSources(rep.sources),
     'Token counts are sums of the usage fields in your records; the shares and fixes are estimates to test with compare. Nothing was stored.',
+    ...formatProvenance(rep.limits !== null),
     MEASURING_QUALIFIER,
   );
   return lines;
@@ -513,11 +561,12 @@ export const tokenUsageSchemaV1 = {
   $id: 'https://crafthall.dev/schemas/optimize/token-usage-1.json',
   title: 'crafthall-optimize usage --json (format 1)',
   type: 'object',
-  required: ['kind', 'format', 'summary', 'label', 'window', 'totals', 'byModel', 'byDay', 'byRole', 'topSessions', 'checks', 'improvements', 'inputs'],
+  required: ['kind', 'format', 'summary', 'label', 'window', 'totals', 'byModel', 'byDay', 'byRole', 'topSessions', 'byAgent', 'bySkill', 'checks', 'improvements', 'provenance', 'limits', 'inputs'],
   additionalProperties: false,
   properties: {
     kind: { const: TOKEN_USAGE_KIND },
     format: { const: TOKEN_USAGE_FORMAT },
+    sources: sourcesSchema,
     summary: { type: 'string', minLength: 1 },
     label: { const: ESTIMATED_NOT_MEASURED },
     window: {
@@ -545,6 +594,8 @@ export const tokenUsageSchemaV1 = {
         properties: { id: { type: 'string', pattern: '^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|session-\\d+)$' }, requests: count, tokens, share, subagentTokens: tokens },
       },
     },
+    byAgent: { type: 'array', items: withComponents({ agent: { type: 'string', minLength: 1, maxLength: 100 }, requests: count }, ['agent', 'requests']) },
+    bySkill: { type: 'array', items: withComponents({ skill: { type: 'string', minLength: 1, maxLength: 100 }, requests: count }, ['skill', 'requests']) },
     checks: {
       type: 'array',
       minItems: 6,
@@ -586,6 +637,8 @@ export const tokenUsageSchemaV1 = {
         },
       },
     },
+    provenance: provenanceSchema,
+    limits: limitsSchema,
     inputs: {
       type: 'object',
       required: ['source', 'sessionFiles', 'subagentFiles', 'requests', 'requestsOutsideWindow', 'undatedRequests', 'unknownRecords', 'malformedLines', 'configFiles', 'usageRows'],

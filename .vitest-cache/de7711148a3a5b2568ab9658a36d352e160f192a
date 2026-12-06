@@ -1,0 +1,15 @@
+__vite_ssr_exportName__("EXIT", () => { try { return EXIT } catch {} });
+// Exit codes (release r0 §4) and the output port shared by every command handler.
+// 0 done, 1 internal error, 2 usage error, 3 refused by a guard, 4 environment error, 5 run cap reached or interrupted (Ctrl-C).
+const EXIT = {
+	ok: 0,
+	internal: 1,
+	usage: 2,
+	refused: 3,
+	environment: 4,
+	runCap: 5
+};
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7O0FBRU8sTUFBTSxPQUFPO0NBQUUsSUFBSTtDQUFHLFVBQVU7Q0FBRyxPQUFPO0NBQUcsU0FBUztDQUFHLGFBQWE7Q0FBRyxRQUFRO0FBQUUiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbImV4aXQudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLy8gRXhpdCBjb2RlcyAocmVsZWFzZSByMCDCpzQpIGFuZCB0aGUgb3V0cHV0IHBvcnQgc2hhcmVkIGJ5IGV2ZXJ5IGNvbW1hbmQgaGFuZGxlci5cbi8vIDAgZG9uZSwgMSBpbnRlcm5hbCBlcnJvciwgMiB1c2FnZSBlcnJvciwgMyByZWZ1c2VkIGJ5IGEgZ3VhcmQsIDQgZW52aXJvbm1lbnQgZXJyb3IsIDUgcnVuIGNhcCByZWFjaGVkIG9yIGludGVycnVwdGVkIChDdHJsLUMpLlxuZXhwb3J0IGNvbnN0IEVYSVQgPSB7IG9rOiAwLCBpbnRlcm5hbDogMSwgdXNhZ2U6IDIsIHJlZnVzZWQ6IDMsIGVudmlyb25tZW50OiA0LCBydW5DYXA6IDUgfSBhcyBjb25zdDtcblxuZXhwb3J0IGludGVyZmFjZSBJbyB7XG4gIG91dChsaW5lOiBzdHJpbmcpOiB2b2lkO1xuICBlcnIobGluZTogc3RyaW5nKTogdm9pZDtcbn1cbiJdLCJmaWxlIjoiL3NyYy9leGl0LnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9wcml2YXRlL3Zhci9mb2xkZXJzLzh5L3M2NXA4ZGxqMGczXzg2eXdfMXlxMGM5YzAwMDBnbi9UL2NyYWZ0aGFsbC10cmFpbi1rV0JUSzUvb3B0aW1pemUtZXhwb3J0L2FwcHMvb3B0aW1pemUvc3JjL2V4aXQudHMiLHsidXJscyI6IjUiLCJpZHMiOiI2In0sW10sW10sW10se31d

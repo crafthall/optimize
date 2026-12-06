@@ -30,6 +30,8 @@ export interface GitPort {
   isDirty(repoRoot: string): boolean;
   /** Identity strings of this repo that must never enter a record: git user name and e-mail, current branch. */
   identities(repoRoot: string): string[];
+  /**: `git worktree list --porcelain` of the repo; '' when git cannot list them. */
+  worktreeList?(repoRoot: string): string;
 }
 
 /** Outcome of one child process. */

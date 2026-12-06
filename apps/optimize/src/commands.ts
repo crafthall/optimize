@@ -16,7 +16,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   { path: ['fixture', 'remove'], usage: 'fixture remove <name> [--json]', summary: 'Delete a fixture', plannedIn: null },
   { path: ['config', 'set'], usage: 'config set billing <api|subscription|credits>', summary: 'Store the billing mode that drives the cost labels (asked once by every report when unset)', plannedIn: null },
   { path: ['import-usage'], usage: 'import-usage [--usage-file <file>] [--read-transcripts <dir>] [--otel <file>] [--json]   (or paste the /usage rows on stdin)', summary: 'Hypotheses from pasted /usage rows and the non-native checks D2, D3, D5, D6 (estimated, not measured); reads session records only with --read-transcripts; --otel is not built yet', plannedIn: null },
-  { path: ['usage'], usage: 'usage [--read-transcripts <dir>] [--days <n>] [--usage-file <file|->] [--json]', summary: "Tokens this repository's Claude Code sessions used (last 7 days by default), where they went (D1-D6, estimated) and ranked fixes; reads usage fields only", plannedIn: null },
+  { path: ['usage'], usage: 'usage [--read-transcripts <dir> | --worktrees] [--days <n>] [--usage-file <file|->] [--rate-limits <file|->] [--json]', summary: "Tokens this repository's Claude Code sessions used (last 7 days by default), where they went (D1-D6, estimated) and ranked fixes; reads usage fields only", plannedIn: null },
   {
     path: ['compare'],
     usage:

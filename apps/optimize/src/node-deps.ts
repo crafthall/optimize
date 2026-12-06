@@ -76,6 +76,10 @@ export const createNodeGit = (timeoutMs = GIT_TIMEOUT_MS): GitPort => {
       const branch = value(['rev-parse', '--abbrev-ref', 'HEAD']);
       return [value(['config', 'user.name']), value(['config', 'user.email']), ...branchIdentities(branch)].filter(Boolean);
     },
+    worktreeList: (repoRoot) => {
+      const r = git(repoRoot, ['worktree', 'list', '--porcelain']);
+      return r.status === 0 ? r.stdout : '';
+    },
   };
 };
 

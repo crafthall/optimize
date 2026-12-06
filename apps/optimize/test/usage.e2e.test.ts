@@ -102,7 +102,7 @@ describe('crafthall-optimize usage (built binary)', () => {
     expect(r.status).toBe(0);
     const json = JSON.parse(r.stdout);
     expect(validateAgainst(tokenUsageSchemaV1, json)).toEqual([]);
-    expect(Object.keys(json).sort()).toEqual(['byDay', 'byModel', 'byRole', 'checks', 'improvements', 'inputs', 'kind', 'label', 'summary', 'topSessions', 'totals', 'window'].concat(['format']).sort()) // pinned shape;
+    expect(Object.keys(json).sort()).toEqual(['byAgent', 'byDay', 'byModel', 'byRole', 'bySkill', 'checks', 'format', 'improvements', 'inputs', 'kind', 'label', 'limits', 'provenance', 'sources', 'summary', 'topSessions', 'totals', 'window']); // pinned shape (byAgent/bySkill provenance/limits sources)
     expect(json).toMatchObject({ kind: 'crafthall-optimize/token-usage', format: 1, totals: { total: 1_009_320 }, inputs: { source: 'project-folder', sessionFiles: 2, subagentFiles: 1 } });
     expect(json.improvements.length).toBeGreaterThan(0);
   });

@@ -1,0 +1,15 @@
+{
+  "cwd": "/work/repo",
+  "session_id": "00000000-0000-4000-8000-000000000001",
+  "transcript_path": "/home/sample-user/.claude/projects/-work-repo/00000000-0000-4000-8000-000000000001.jsonl",
+  "model": { "id": "claude-opus-5-5", "display_name": "Opus" },
+  "workspace": { "current_dir": "/work/repo", "project_dir": "/work/repo", "added_dirs": [] },
+  "version": "2.1.330",
+  "cost": { "total_cost_usd": 0.01234, "total_duration_ms": 45000, "total_api_duration_ms": 2300, "total_lines_added": 156, "total_lines_removed": 23 },
+  "context_window": { "total_input_tokens": 15500, "total_output_tokens": 1200, "context_window_size": 200000, "used_percentage": 8, "remaining_percentage": 92 },
+  "rate_limits": {
+    "five_hour": { "used_percentage": 23.5, "resets_at": 1795179600 },
+    "seven_day": { "used_percentage": 41.2, "resets_at": 1795564800 },
+    "spend_limit": { "used_percentage": 62.8, "resets_at": 1797000000, "used_usd": 314.12, "limit_usd": 500, "period": "monthly" }
+  }
+}

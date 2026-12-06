@@ -181,7 +181,7 @@ describe('claim rules hold for every generated record (property)', () => {
       }),
       { numRuns: 1500 },
     );
-  }, 30_000); // Wall-clock budget only: ~2 s alone, over 5 s under optimize:verify load; the assertions are unchanged.
+  }); // ~2 s alone; under load the project-wide hang guard applies (vitest.config.mts).
 
   it('the plan block labels its expected cost for every auth and billing mode', () => {
     fc.assert(

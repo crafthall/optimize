@@ -295,3 +295,23 @@ export {
   type UsageSourceProblem,
   type UsageAnalysisInput,
 } from './usage-source';
+export {
+  USAGE_PROVENANCE,
+  PROVENANCES,
+  LIMIT_WINDOWS,
+  parseRateLimits,
+  reconcileLimits,
+  formatLimits,
+  formatProvenance,
+  RateLimitsError,
+  type Provenance,
+  type FigureProvenance,
+  type RateLimitSample,
+  type LimitReconciliation,
+  type LimitGap,
+  type LimitWindow,
+} from './provenance';
+export { agentOf, MAIN_CONVERSATION, UNNAMED_SUBAGENT } from './token-usage';
+export { metaAgentType } from './usage-source';
+export { ATTRIBUTION_ID } from './transcripts';
+export { formatSources, parseWorktreeBranches, parseWorktreeList, projectFolders, readUsageFolders, sourcesSchema, type UsageScope, type UsageSources } from './worktrees';

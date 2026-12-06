@@ -1,0 +1,41 @@
+__vite_ssr_exportName__("PLUGIN_DIR", () => { try { return PLUGIN_DIR } catch {} });
+__vite_ssr_exportName__("CLI_COMMAND", () => { try { return CLI_COMMAND } catch {} });
+__vite_ssr_exportName__("readCommand", () => { try { return readCommand } catch {} });
+__vite_ssr_exportName__("substitute", () => { try { return substitute } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:fs", {"importedNames":["readFileSync"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("node:path", {"importedNames":["join"]});
+// Reads the plugin's slash commands (R1-02) the way Claude Code does for what the tests need: the front matter,
+// the `!`-lines (run before the command's text reaches Claude; https://code.claude.com/docs/en/slash-commands, "The
+// !`command` syntax") and the fenced bash blocks (the confirm step of compare). Used by plugin.test.ts (static rules)
+// and plugin.e2e.test.ts (runs the lines against a seeded repository with a stub `claude`).
+
+
+const PLUGIN_DIR = (0,__vite_ssr_import_1__.join)(__vite_ssr_import_meta__.dirname, "..", "plugin");
+/** The CLI command each slash command runs. */
+const CLI_COMMAND = {
+	usage: "usage",
+	"import-usage": "import-usage",
+	"fixture-add": "fixture add",
+	compare: "compare",
+	report: "report"
+};
+function readCommand(name) {
+	const text = (0,__vite_ssr_import_0__.readFileSync)((0,__vite_ssr_import_1__.join)(PLUGIN_DIR, "commands", `${name}.md`), "utf8");
+	const fm = /^---\n([\s\S]*?)\n---\n/.exec(text);
+	const frontmatter = Object.fromEntries((fm?.[1] ?? "").split("\n").map((l) => /^([\w-]+):\s*(.*)$/.exec(l)).filter((m) => m !== null).map((m) => [m[1], m[2]]));
+	const bang = [...text.matchAll(/^!`([^`]+)`\s*$/gm)].map((m) => m[1]);
+	const bashBlocks = [...text.matchAll(/^\s*```bash\n([\s\S]*?)\n\s*```/gm)].map((m) => m[1].trim());
+	return {
+		name,
+		text,
+		frontmatter,
+		bang,
+		bashBlocks
+	};
+};
+/** A command line as Claude Code runs it: `${CLAUDE_PLUGIN_ROOT}` is the plugin root, `$ARGUMENTS` the typed text. */
+const substitute = (line, root, args) => line.split("${CLAUDE_PLUGIN_ROOT}").join(root).split("$ARGUMENTS").join(args);
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7OztBQUlBO0FBQ0E7Ozs7Ozs7QUFHTyxNQUFNLGFBQWEsK0JBQUsseUJBQVksU0FBUyxNQUFNLFFBQVE7O0FBSzNELE1BQU0sY0FBdUQ7Q0FDbEUsT0FBTztDQUNQLGdCQUFnQjtDQUNoQixlQUFlO0NBQ2YsU0FBUztDQUNULFFBQVE7QUFDVjtBQVlPLFNBQVMsWUFBWSxNQUFrQztDQUM1RCxNQUFNLE9BQU8sdUNBQWEsK0JBQUssWUFBWSxZQUFZLEdBQUcsS0FBSyxJQUFJLEdBQUcsTUFBTTtDQUM1RSxNQUFNLEtBQUssMEJBQTBCLEtBQUssSUFBSTtDQUM5QyxNQUFNLGNBQWMsT0FBTyxhQUN4QixLQUFLLE1BQU0sR0FBRSxDQUNYLE1BQU0sSUFBSSxDQUFDLENBQ1gsS0FBSyxNQUFNLHFCQUFxQixLQUFLLENBQUMsQ0FBQyxDQUFDLENBQ3hDLFFBQVEsTUFBNEIsTUFBTSxJQUFJLENBQUMsQ0FDL0MsS0FBSyxNQUFNLENBQUMsRUFBRSxJQUFLLEVBQUUsRUFBRyxDQUFDLENBQzlCO0NBQ0EsTUFBTSxPQUFPLENBQUMsR0FBRyxLQUFLLFNBQVMsbUJBQW1CLENBQUMsQ0FBQyxDQUFDLEtBQUssTUFBTSxFQUFFLEVBQUc7Q0FDckUsTUFBTSxhQUFhLENBQUMsR0FBRyxLQUFLLFNBQVMsbUNBQW1DLENBQUMsQ0FBQyxDQUFDLEtBQUssTUFBTSxFQUFFLEVBQUUsQ0FBRSxLQUFLLENBQUM7Q0FDbEcsT0FBTztFQUFFO0VBQU07RUFBTTtFQUFhO0VBQU07Q0FBVztBQUNyRDs7QUFHTyxNQUFNLGNBQWMsTUFBYyxNQUFjLFNBQ3JELEtBQUssTUFBTSx1QkFBdUIsQ0FBQyxDQUFDLEtBQUssSUFBSSxDQUFDLENBQUMsTUFBTSxZQUFZLENBQUMsQ0FBQyxLQUFLLElBQUkiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbInBsdWdpbi1jb21tYW5kcy50cyJdLCJzb3VyY2VzQ29udGVudCI6WyIvLyBSZWFkcyB0aGUgcGx1Z2luJ3Mgc2xhc2ggY29tbWFuZHMgKFIxLTAyKSB0aGUgd2F5IENsYXVkZSBDb2RlIGRvZXMgZm9yIHdoYXQgdGhlIHRlc3RzIG5lZWQ6IHRoZSBmcm9udCBtYXR0ZXIsXG4vLyB0aGUgYCFgLWxpbmVzIChydW4gYmVmb3JlIHRoZSBjb21tYW5kJ3MgdGV4dCByZWFjaGVzIENsYXVkZTsgaHR0cHM6Ly9jb2RlLmNsYXVkZS5jb20vZG9jcy9lbi9zbGFzaC1jb21tYW5kcywgXCJUaGVcbi8vICFgY29tbWFuZGAgc3ludGF4XCIpIGFuZCB0aGUgZmVuY2VkIGJhc2ggYmxvY2tzICh0aGUgY29uZmlybSBzdGVwIG9mIGNvbXBhcmUpLiBVc2VkIGJ5IHBsdWdpbi50ZXN0LnRzIChzdGF0aWMgcnVsZXMpXG4vLyBhbmQgcGx1Z2luLmUyZS50ZXN0LnRzIChydW5zIHRoZSBsaW5lcyBhZ2FpbnN0IGEgc2VlZGVkIHJlcG9zaXRvcnkgd2l0aCBhIHN0dWIgYGNsYXVkZWApLlxuaW1wb3J0IHsgcmVhZEZpbGVTeW5jIH0gZnJvbSAnbm9kZTpmcyc7XG5pbXBvcnQgeyBqb2luIH0gZnJvbSAnbm9kZTpwYXRoJztcbmltcG9ydCB7IFBMVUdJTl9DT01NQU5EUyB9IGZyb20gJy4uL3NyYy9wbHVnaW4tbWFuaWZlc3QnO1xuXG5leHBvcnQgY29uc3QgUExVR0lOX0RJUiA9IGpvaW4oaW1wb3J0Lm1ldGEuZGlybmFtZSwgJy4uJywgJ3BsdWdpbicpO1xuXG5leHBvcnQgdHlwZSBQbHVnaW5Db21tYW5kID0gKHR5cGVvZiBQTFVHSU5fQ09NTUFORFMpW251bWJlcl07XG5cbi8qKiBUaGUgQ0xJIGNvbW1hbmQgZWFjaCBzbGFzaCBjb21tYW5kIHJ1bnMuICovXG5leHBvcnQgY29uc3QgQ0xJX0NPTU1BTkQ6IFJlYWRvbmx5PFJlY29yZDxQbHVnaW5Db21tYW5kLCBzdHJpbmc+PiA9IHtcbiAgdXNhZ2U6ICd1c2FnZScsXG4gICdpbXBvcnQtdXNhZ2UnOiAnaW1wb3J0LXVzYWdlJyxcbiAgJ2ZpeHR1cmUtYWRkJzogJ2ZpeHR1cmUgYWRkJyxcbiAgY29tcGFyZTogJ2NvbXBhcmUnLFxuICByZXBvcnQ6ICdyZXBvcnQnLFxufTtcblxuZXhwb3J0IGludGVyZmFjZSBDb21tYW5kRmlsZSB7XG4gIG5hbWU6IFBsdWdpbkNvbW1hbmQ7XG4gIHRleHQ6IHN0cmluZztcbiAgZnJvbnRtYXR0ZXI6IFJlY29yZDxzdHJpbmcsIHN0cmluZz47XG4gIC8qKiBUaGUgY29tbWFuZCBsaW5lcyBvZiBldmVyeSBpbmxpbmUgYCFg4oCmYGAgYXQgdGhlIHN0YXJ0IG9mIGEgbGluZS4gKi9cbiAgYmFuZzogc3RyaW5nW107XG4gIC8qKiBUaGUgY29udGVudHMgb2YgZXZlcnkgYGBgYmFzaCBibG9jay4gKi9cbiAgYmFzaEJsb2Nrczogc3RyaW5nW107XG59XG5cbmV4cG9ydCBmdW5jdGlvbiByZWFkQ29tbWFuZChuYW1lOiBQbHVnaW5Db21tYW5kKTogQ29tbWFuZEZpbGUge1xuICBjb25zdCB0ZXh0ID0gcmVhZEZpbGVTeW5jKGpvaW4oUExVR0lOX0RJUiwgJ2NvbW1hbmRzJywgYCR7bmFtZX0ubWRgKSwgJ3V0ZjgnKTtcbiAgY29uc3QgZm0gPSAvXi0tLVxcbihbXFxzXFxTXSo/KVxcbi0tLVxcbi8uZXhlYyh0ZXh0KTtcbiAgY29uc3QgZnJvbnRtYXR0ZXIgPSBPYmplY3QuZnJvbUVudHJpZXMoXG4gICAgKGZtPy5bMV0gPz8gJycpXG4gICAgICAuc3BsaXQoJ1xcbicpXG4gICAgICAubWFwKChsKSA9PiAvXihbXFx3LV0rKTpcXHMqKC4qKSQvLmV4ZWMobCkpXG4gICAgICAuZmlsdGVyKChtKTogbSBpcyBSZWdFeHBFeGVjQXJyYXkgPT4gbSAhPT0gbnVsbClcbiAgICAgIC5tYXAoKG0pID0+IFttWzFdISwgbVsyXSFdKSxcbiAgKTtcbiAgY29uc3QgYmFuZyA9IFsuLi50ZXh0Lm1hdGNoQWxsKC9eIWAoW15gXSspYFxccyokL2dtKV0ubWFwKChtKSA9PiBtWzFdISk7XG4gIGNvbnN0IGJhc2hCbG9ja3MgPSBbLi4udGV4dC5tYXRjaEFsbCgvXlxccypgYGBiYXNoXFxuKFtcXHNcXFNdKj8pXFxuXFxzKmBgYC9nbSldLm1hcCgobSkgPT4gbVsxXSEudHJpbSgpKTtcbiAgcmV0dXJuIHsgbmFtZSwgdGV4dCwgZnJvbnRtYXR0ZXIsIGJhbmcsIGJhc2hCbG9ja3MgfTtcbn1cblxuLyoqIEEgY29tbWFuZCBsaW5lIGFzIENsYXVkZSBDb2RlIHJ1bnMgaXQ6IGAke0NMQVVERV9QTFVHSU5fUk9PVH1gIGlzIHRoZSBwbHVnaW4gcm9vdCwgYCRBUkdVTUVOVFNgIHRoZSB0eXBlZCB0ZXh0LiAqL1xuZXhwb3J0IGNvbnN0IHN1YnN0aXR1dGUgPSAobGluZTogc3RyaW5nLCByb290OiBzdHJpbmcsIGFyZ3M6IHN0cmluZyk6IHN0cmluZyA9PlxuICBsaW5lLnNwbGl0KCcke0NMQVVERV9QTFVHSU5fUk9PVH0nKS5qb2luKHJvb3QpLnNwbGl0KCckQVJHVU1FTlRTJykuam9pbihhcmdzKTtcbiJdLCJmaWxlIjoiL3Rlc3QvcGx1Z2luLWNvbW1hbmRzLnRzIn0=
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9wcml2YXRlL3Zhci9mb2xkZXJzLzh5L3M2NXA4ZGxqMGczXzg2eXdfMXlxMGM5YzAwMDBnbi9UL2NyYWZ0aGFsbC10cmFpbi1rV0JUSzUvb3B0aW1pemUtZXhwb3J0L2FwcHMvb3B0aW1pemUvdGVzdC9wbHVnaW4tY29tbWFuZHMudHMiLHsidXJscyI6IjUiLCJpZHMiOiI2In0sWyI3IiwiOCJdLFtdLFtdLHt9LCJub2RlOmZzIiwibm9kZTpwYXRoIl0=

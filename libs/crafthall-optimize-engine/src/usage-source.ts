@@ -6,8 +6,10 @@
 import { costLabels, enforceClaims } from './labels';
 import { outputLeaks, type ConfigFile } from './hypotheses';
 import { readBilling } from './store';
+import { parseRateLimits } from './provenance';
+import { readUsageFolders } from './worktrees';
 import { buildTokenUsage, formatTokenUsage, printableSessionId, type TokenUsageReport, type UsageSession } from './token-usage';
-import { emptyTranscriptStats, readSessionFields, type TranscriptStats } from './transcripts';
+import { ATTRIBUTION_ID, emptyTranscriptStats, readSessionFields, type TranscriptStats } from './transcripts';
 import { parseUsageText, type ParsedUsage } from './usage-rows';
 
 /** The reads the usage inputs need: a file's text (undefined when it is not a readable file) and a folder's names. */
@@ -40,7 +42,10 @@ export function readUsageFolder(fs: UsageSourceFs, dir: string): { sessions: Usa
   };
   const read = (path: string, id: string, subagent: boolean): void => {
     const text = fs.readText(path);
-    if (text !== undefined) sessions.push({ id, subagent, fields: readSessionFields(text, stats) });
+    if (text === undefined) return;
+    //: a subagent file's `<file>.meta.json` names its agent type; only that field is kept.
+    const agentType = subagent ? metaAgentType(fs.readText(`${path.slice(0, -'.jsonl'.length)}.meta.json`)) : null;
+    sessions.push({ id, subagent, fields: readSessionFields(text, stats), ...(agentType ? { agentType } : {}) });
   };
   for (const name of fs.list(dir).sort()) {
     if (name.endsWith('.jsonl')) read(`${dir}/${name}`, idOf(name.slice(0, -'.jsonl'.length)), false);
@@ -48,6 +53,17 @@ export function readUsageFolder(fs: UsageSourceFs, dir: string): { sessions: Usa
   }
   stats.sessions = sessions.length;
   return { sessions, stats };
+}
+
+/** The `agentType` of a subagent's meta file, when it is a name; nothing else of the file is kept. */
+export function metaAgentType(text: string | undefined): string | null {
+  if (text === undefined) return null;
+  try {
+    const v = (JSON.parse(text) as { agentType?: unknown } | null)?.agentType;
+    return typeof v === 'string' && ATTRIBUTION_ID.test(v) ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Config files read from the repository root (repo-relative). */
@@ -117,6 +133,10 @@ export interface UsageAnalysisInput {
   home?: string;
   /** Binary name used in the suggested `compare` commands. */
   bin: string;
+  /**: a recorded rate_limits sample (the text of the file), or none. A bad sample throws RateLimitsError. */
+  rateLimitsText?: string | null;
+  /**: several session folders (the selected worktrees' project folders) instead of `sessionsDir`. */
+  sessionsDirs?: readonly string[];
 }
 
 /**
@@ -130,7 +150,11 @@ export function analyzeUsage(input: UsageAnalysisInput): TokenUsageReport {
     const parsed = parseUsageText(input.usageText);
     usage = parsed.recognized ? parsed : null;
   }
-  const { sessions, stats } = readUsageFolder(input.fs, input.sessionsDir);
+  const rateLimits = input.rateLimitsText != null ? parseRateLimits(input.rateLimitsText) : null;
+  //: one folder or the selected worktrees' folders, merged with requests read twice counted once.
+  const dirs = input.sessionsDirs?.length ? input.sessionsDirs : [input.sessionsDir];
+  const scope = input.sessionsDirs?.length ? 'worktrees' : input.source === 'read-transcripts' ? 'read-transcripts' : 'repository';
+  const { sessions, stats, sources } = readUsageFolders(input.fs, dirs, scope);
   if (!sessions.length) throw new UsageSourceError('no-sessions');
   const report = buildTokenUsage({
     sessions,
@@ -144,7 +168,9 @@ export function analyzeUsage(input: UsageAnalysisInput): TokenUsageReport {
     repoRoot: input.repoRoot,
     home: input.home,
     bin: input.bin,
+    rateLimits,
   });
+  report.sources = sources;
   const leaks = outputLeaks(report, input.identities);
   if (leaks.length) throw new Error(`privacy guard stopped the output (${leaks.map((l) => `${l.kind} at ${l.path}`).join(', ')})`);
   // Claim rules: every line written by Optimize itself passes; pasted /usage wording is the user's and is left out.

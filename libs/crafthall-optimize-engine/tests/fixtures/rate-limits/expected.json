@@ -1,0 +1,7 @@
+{
+  "now": "2026-11-20T12:00:00.000Z",
+  "limits": [
+    { "window": "five_hour", "usedPercent": 23.5, "resetsAt": "2026-11-20T13:00:00.000Z", "from": "2026-11-20T08:00:00.000Z", "repoTokens": 1009320, "repoRequests": 24, "gap": "none" },
+    { "window": "seven_day", "usedPercent": 41.2, "resetsAt": "2026-11-25T00:00:00.000Z", "from": "2026-11-18T00:00:00.000Z", "repoTokens": 1009320, "repoRequests": 24, "gap": "none" }
+  ]
+}
