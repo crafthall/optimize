@@ -89,6 +89,19 @@ export function compareDisclosure(o: { runs: number; costCapUsd: number; auth: A
   });
 }
 
+/**
+ * The commands a "yes" also starts (security audit 2026-12-06): each fixture's success command runs through the shell
+ * on this machine after every run, and a fixture is a file of the repository – so the plan shows the exact text before
+ * anything is approved. JSON quoting keeps a newline or an escape sequence in a command from hiding part of it.
+ */
+export function checkCommandLines(fixtures: { name: string; check: string }[]): string[] {
+  return [
+    'Commands that run on this machine (each fixture\'s success command, through your shell, after every run):',
+    ...fixtures.map((f) => `  ${f.name}: ${JSON.stringify(f.check)}`),
+    '  Read them before you approve: they come from the fixture files of this repository and run with your permissions.',
+  ];
+}
+
 /** The AI-use lines of the plan block: what one "yes" approves, and the digest that approves it from a script. */
 function aiUseLines(disclosure: AiDisclosure, digest: string): string[] {
   return [
@@ -342,7 +355,7 @@ export const compare: Handler = (args, io, deps) =>
     // The AI-use block sits inside the plan block, above its closing qualifier line.
     const planLines = formatPlan(plan, { fixtures: fixtures.length, runsPerTask, maxRuns, labels, configuredModels, metric });
     const closing = planLines.at(-1) === MEASURING_QUALIFIER ? planLines.splice(-1) : [];
-    for (const l of [...planLines, ...aiUseLines(disclosure, digest), ...closing]) planOut(l);
+    for (const l of [...planLines, ...checkCommandLines(fixtures), ...aiUseLines(disclosure, digest), ...closing]) planOut(l);
     if (values['plan-only']) {
       // A non-record output (r0 §4): nothing is stored, so it has its own kind and format, outside the record
       // schema. Format 2 adds the plan digest that --confirm-plan takes.

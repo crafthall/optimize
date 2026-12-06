@@ -20,7 +20,7 @@ export const NPM_NAME = '@crafthall/optimize';
 /** The binary (`bin` in package.json). */
 export const BIN_NAME = 'crafthall-optimize';
 /** The package version; equals package.json `version`. */
-export const CLI_VERSION = '0.9.0';
+export const CLI_VERSION = '0.10.0';
 /** Release label printed after the version while the product is in beta (as Crafthall's 0.1.0 Beta). */
 export const RELEASE_LABEL = 'beta';
 /** The version as users see it: `0.1.0 beta`. */

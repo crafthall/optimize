@@ -1,0 +1,125 @@
+__vite_ssr_exportName__("PRODUCT_NAME", () => { try { return PRODUCT_NAME } catch {} });
+__vite_ssr_exportName__("PLUGIN_ID", () => { try { return PLUGIN_ID } catch {} });
+__vite_ssr_exportName__("COMMAND_PREFIX", () => { try { return COMMAND_PREFIX } catch {} });
+__vite_ssr_exportName__("NPM_NAME", () => { try { return NPM_NAME } catch {} });
+__vite_ssr_exportName__("BIN_NAME", () => { try { return BIN_NAME } catch {} });
+__vite_ssr_exportName__("CLI_VERSION", () => { try { return CLI_VERSION } catch {} });
+__vite_ssr_exportName__("RELEASE_LABEL", () => { try { return RELEASE_LABEL } catch {} });
+__vite_ssr_exportName__("DISPLAY_VERSION", () => { try { return DISPLAY_VERSION } catch {} });
+__vite_ssr_exportName__("REPO_URL", () => { try { return REPO_URL } catch {} });
+__vite_ssr_exportName__("HOMEPAGE", () => { try { return HOMEPAGE } catch {} });
+__vite_ssr_exportName__("SUPPORT_URL", () => { try { return SUPPORT_URL } catch {} });
+__vite_ssr_exportName__("SUPPORT_ADDRESS_STATUS", () => { try { return SUPPORT_ADDRESS_STATUS } catch {} });
+__vite_ssr_exportName__("PUBLIC_IDS", () => { try { return PUBLIC_IDS } catch {} });
+__vite_ssr_exportName__("RELEASE_ASSET", () => { try { return RELEASE_ASSET } catch {} });
+__vite_ssr_exportName__("RELEASES_URL", () => { try { return RELEASES_URL } catch {} });
+__vite_ssr_exportName__("RELEASE_ASSET_LATEST_URL", () => { try { return RELEASE_ASSET_LATEST_URL } catch {} });
+__vite_ssr_exportName__("releaseAssetUrl", () => { try { return releaseAssetUrl } catch {} });
+__vite_ssr_exportName__("MARKETPLACE", () => { try { return MARKETPLACE } catch {} });
+__vite_ssr_exportName__("MARKETPLACE_SOURCE", () => { try { return MARKETPLACE_SOURCE } catch {} });
+__vite_ssr_exportName__("ONE_COMMAND_SINCE", () => { try { return ONE_COMMAND_SINCE } catch {} });
+__vite_ssr_exportName__("INSTALL", () => { try { return INSTALL } catch {} });
+// The one brand module of Crafthall Optimize (R1-01; moved here from apps/optimize/src/brand.ts for R1-10,
+// prefix, npm name, binary, version and release label – the package links and the install commands. apps/optimize
+// re-exports everything from src/brand.ts; its test/brand.test.ts checks package.json against these values, that no
+// other source spells an id itself, and that no id contains "claude" or "anthropic" (legal note §3: no Claude, Claude
+// Code or Anthropic in any name). A rename or a version bump touches this file and apps/optimize/package.json only.
+// Not ids, so not here: the JSON format kinds (`crafthall-optimize/plan`, `/hypotheses`, `/token-usage`) are part of
+// the record contract (R0-02) and keep their value across a rename.
+/** Product name shown to users. */
+const PRODUCT_NAME = "Crafthall Optimize";
+/** Claude Code plugin id (R1-02 manifest `name`). */
+const PLUGIN_ID = "crafthall-optimize";
+/** Prefix of the plugin's slash commands, e.g. `/crafthall-optimize:compare`. */
+const COMMAND_PREFIX = `/${PLUGIN_ID}:`;
+/**
+* npm package name (R1-04); `npm view` returned 404 on 2026-11-27. Reserved for a later channel: release 1
+* ships without npm (owner, chat 2026-11-27: "can we work on GitHub only for now?"), so no user-facing text names it.
+*/
+const NPM_NAME = "@crafthall/optimize";
+/** The binary (`bin` in package.json). */
+const BIN_NAME = "crafthall-optimize";
+/** The package version; equals package.json `version`. */
+const CLI_VERSION = "0.10.0";
+/** Release label printed after the version while the product is in beta (as Crafthall's 0.1.0 Beta). */
+const RELEASE_LABEL = "beta";
+/** The version as users see it: `0.1.0 beta`. */
+const DISPLAY_VERSION = RELEASE_LABEL ? `${CLI_VERSION} ${RELEASE_LABEL}` : CLI_VERSION;
+/**
+* Public source repository (owner, chat 2026-11-27). The repository is created and the code pushed only with the
+* owner's publication go (R1-16); until then the URL does not resolve.
+*/
+const REPO_URL = "https://github.com/crafthall/optimize";
+/** package.json `homepage`. */
+const HOMEPAGE = "https://crafthall.dev";
+/**
+* Support channel (R1-14; owner, chat 2026-11-27: "for now no e-mail needed – let them file tickets on GitHub"):
+* the public issue tracker of the source repository, package.json `bugs.url`. There is no support e-mail; the
+* privacy contact on the website stays separate. The tracker is a public channel, so every text that names it tells
+* users not to post prompt text, secrets or unredacted records. It needs no account step, so its status is
+* 'confirmed'; it opens to users when the repository goes public, which is part of the publication go (R1-16).
+*/
+const SUPPORT_URL = `${REPO_URL}/issues`;
+const SUPPORT_ADDRESS_STATUS = "confirmed";
+/** Every public id, by the name the release plan (r1.md R1-01) uses for it. */
+const PUBLIC_IDS = {
+	productName: PRODUCT_NAME,
+	pluginId: PLUGIN_ID,
+	commandPrefix: COMMAND_PREFIX,
+	npmName: NPM_NAME,
+	binName: BIN_NAME,
+	version: CLI_VERSION,
+	releaseLabel: RELEASE_LABEL
+};
+/**
+* The standalone CLI of release 1 (owner, chat 2026-11-27): the zero-dependency bundle, attached under this file name
+* to every GitHub Release of REPO_URL (tag `v<version>`). Users run it with Node.js 20+ (`node <asset> …`, or make it
+* executable and put it on PATH). `npm run optimize:release-asset` builds the file and prints its SHA-256.
+*/
+const RELEASE_ASSET = `${BIN_NAME}.mjs`;
+/** The project's GitHub Releases page. */
+const RELEASES_URL = `${REPO_URL}/releases`;
+/** Download URL of the asset of the newest release (GitHub's `releases/latest/download/<asset>` redirect). */
+const RELEASE_ASSET_LATEST_URL = `${RELEASES_URL}/latest/download/${RELEASE_ASSET}`;
+/** Download URL of the asset of one release, tag `v<version>`. */
+const releaseAssetUrl = (version = CLI_VERSION) => `${RELEASES_URL}/download/v${version}/${RELEASE_ASSET}`;
+/** The public plugin marketplace of the Crafthall family (shared with Crafthall, owner 2026-11-25). */
+const MARKETPLACE = "crafthall";
+/** What `--marketplace` / `marketplace add` gets: the GitHub repository that hosts the marketplace. */
+const MARKETPLACE_SOURCE = "crafthall/plugins";
+/**
+* First Claude Code version with the one-command install `claude plugin install <plugin> --marketplace <source>`
+* ([S4]; the same fact as Crafthall's ONE_COMMAND_SINCE, pinned equal by the website's tests).
+*/
+const ONE_COMMAND_SINCE = "2.1.292";
+/** The install and first-run commands, in the order the user types them (README "Install", "Quick start"). */
+const INSTALL = {
+	/** One command (Claude Code ONE_COMMAND_SINCE+): adds the marketplace when needed, then installs the plugin. */
+	one: `claude plugin install ${PLUGIN_ID} --marketplace ${MARKETPLACE_SOURCE}`,
+	/** Older Claude Code: the two README commands. */
+	fallback: [`claude plugin marketplace add ${MARKETPLACE_SOURCE}`, `claude plugin install ${PLUGIN_ID}@${MARKETPLACE}`],
+	/** Inside a running Claude Code session. */
+	inSession: [`/plugin install ${PLUGIN_ID} --marketplace ${MARKETPLACE_SOURCE}`, "/reload-plugins"],
+	/** Removes the plugin again (`claude plugin uninstall <plugin>@<marketplace>`, as Crafthall's uninstallCommand). */
+	uninstall: `claude plugin uninstall ${PLUGIN_ID}@${MARKETPLACE}`,
+	/** The first command to run in Claude Code after the install. */
+	firstRun: `${COMMAND_PREFIX}usage`,
+	/** Without the plugin: download the standalone CLI from the newest GitHub Release (release 1 has no npm package). */
+	cliDownload: `curl -fsSLO ${RELEASE_ASSET_LATEST_URL}`,
+	cliHelp: `node ${RELEASE_ASSET} --help`,
+	cliUsage: `node ${RELEASE_ASSET} usage`,
+	/** Optional: the downloaded file as the `crafthall-optimize` command (the quick start's spelling). */
+	cliOnPath: [`chmod +x ${RELEASE_ASSET}`, `mv ${RELEASE_ASSET} ~/.local/bin/${BIN_NAME}`],
+	/** The README quick start (about 5 minutes, nothing spent), with the binary name. */
+	quickStart: [
+		`${BIN_NAME} config set billing subscription`,
+		`${BIN_NAME} usage`,
+		`${BIN_NAME} fixture add fix-login --prompt tasks/fix-login.md --check "npm test"`,
+		"git diff > trim-claude-md.patch",
+		`${BIN_NAME} compare --change trim-claude-md.patch --plan-only`
+	]
+};
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQUEsQ0FBQTs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7QUFTTyxNQUFNLGVBQWU7O0FBRXJCLE1BQU0sWUFBWTs7QUFFbEIsTUFBTSxpQkFBaUIsSUFBSSxVQUFVOzs7OztBQUtyQyxNQUFNLFdBQVc7O0FBRWpCLE1BQU0sV0FBVzs7QUFFakIsTUFBTSxjQUFjOztBQUVwQixNQUFNLGdCQUFnQjs7QUFFdEIsTUFBTSxrQkFBa0IsZ0JBQWdCLEdBQUcsWUFBWSxHQUFHLGtCQUFrQjs7Ozs7QUFLNUUsTUFBTSxXQUFXOztBQUVqQixNQUFNLFdBQVc7Ozs7Ozs7O0FBUWpCLE1BQU0sY0FBYyxHQUFHLFNBQVM7QUFDaEMsTUFBTSx5QkFBeUI7O0FBRy9CLE1BQU0sYUFBYTtDQUN4QixhQUFhO0NBQ2IsVUFBVTtDQUNWLGVBQWU7Q0FDZixTQUFTO0NBQ1QsU0FBUztDQUNULFNBQVM7Q0FDVCxjQUFjO0FBQ2hCOzs7Ozs7QUFPTyxNQUFNLGdCQUFnQixHQUFHLFNBQVM7O0FBRWxDLE1BQU0sZUFBZSxHQUFHLFNBQVM7O0FBRWpDLE1BQU0sMkJBQTJCLEdBQUcsYUFBYSxtQkFBbUI7O0FBRXBFLE1BQU0sbUJBQW1CLFVBQWtCLGdCQUF3QixHQUFHLGFBQWEsYUFBYSxRQUFRLEdBQUc7O0FBRzNHLE1BQU0sY0FBYzs7QUFFcEIsTUFBTSxxQkFBcUI7Ozs7O0FBSzNCLE1BQU0sb0JBQW9COztBQUcxQixNQUFNLFVBQVU7O0NBRXJCLEtBQUsseUJBQXlCLFVBQVUsaUJBQWlCOztDQUV6RCxVQUFVLENBQUMsaUNBQWlDLHNCQUFzQix5QkFBeUIsVUFBVSxHQUFHLGFBQWE7O0NBRXJILFdBQVcsQ0FBQyxtQkFBbUIsVUFBVSxpQkFBaUIsc0JBQXNCLGlCQUFpQjs7Q0FFakcsV0FBVywyQkFBMkIsVUFBVSxHQUFHOztDQUVuRCxVQUFVLEdBQUcsZUFBZTs7Q0FFNUIsYUFBYSxlQUFlO0NBQzVCLFNBQVMsUUFBUSxjQUFjO0NBQy9CLFVBQVUsUUFBUSxjQUFjOztDQUVoQyxXQUFXLENBQUMsWUFBWSxpQkFBaUIsTUFBTSxjQUFjLGdCQUFnQixVQUFVOztDQUV2RixZQUFZO0VBQ1YsR0FBRyxTQUFTO0VBQ1osR0FBRyxTQUFTO0VBQ1osR0FBRyxTQUFTO0VBQ1o7RUFDQSxHQUFHLFNBQVM7Q0FDZDtBQUNGIiwibmFtZXMiOltdLCJpZ25vcmVMaXN0IjpbXSwic291cmNlcyI6WyJicmFuZC50cyJdLCJzb3VyY2VzQ29udGVudCI6WyIvLyBUaGUgb25lIGJyYW5kIG1vZHVsZSBvZiBDcmFmdGhhbGwgT3B0aW1pemUgKFIxLTAxOyBtb3ZlZCBoZXJlIGZyb20gYXBwcy9vcHRpbWl6ZS9zcmMvYnJhbmQudHMgZm9yIFIxLTEwLFxuLy8gcHJlZml4LCBucG0gbmFtZSwgYmluYXJ5LCB2ZXJzaW9uIGFuZCByZWxlYXNlIGxhYmVsIOKAkyB0aGUgcGFja2FnZSBsaW5rcyBhbmQgdGhlIGluc3RhbGwgY29tbWFuZHMuIGFwcHMvb3B0aW1pemVcbi8vIHJlLWV4cG9ydHMgZXZlcnl0aGluZyBmcm9tIHNyYy9icmFuZC50czsgaXRzIHRlc3QvYnJhbmQudGVzdC50cyBjaGVja3MgcGFja2FnZS5qc29uIGFnYWluc3QgdGhlc2UgdmFsdWVzLCB0aGF0IG5vXG4vLyBvdGhlciBzb3VyY2Ugc3BlbGxzIGFuIGlkIGl0c2VsZiwgYW5kIHRoYXQgbm8gaWQgY29udGFpbnMgXCJjbGF1ZGVcIiBvciBcImFudGhyb3BpY1wiIChsZWdhbCBub3RlIMKnMzogbm8gQ2xhdWRlLCBDbGF1ZGVcbi8vIENvZGUgb3IgQW50aHJvcGljIGluIGFueSBuYW1lKS4gQSByZW5hbWUgb3IgYSB2ZXJzaW9uIGJ1bXAgdG91Y2hlcyB0aGlzIGZpbGUgYW5kIGFwcHMvb3B0aW1pemUvcGFja2FnZS5qc29uIG9ubHkuXG4vLyBOb3QgaWRzLCBzbyBub3QgaGVyZTogdGhlIEpTT04gZm9ybWF0IGtpbmRzIChgY3JhZnRoYWxsLW9wdGltaXplL3BsYW5gLCBgL2h5cG90aGVzZXNgLCBgL3Rva2VuLXVzYWdlYCkgYXJlIHBhcnQgb2Zcbi8vIHRoZSByZWNvcmQgY29udHJhY3QgKFIwLTAyKSBhbmQga2VlcCB0aGVpciB2YWx1ZSBhY3Jvc3MgYSByZW5hbWUuXG5cbi8qKiBQcm9kdWN0IG5hbWUgc2hvd24gdG8gdXNlcnMuICovXG5leHBvcnQgY29uc3QgUFJPRFVDVF9OQU1FID0gJ0NyYWZ0aGFsbCBPcHRpbWl6ZSc7XG4vKiogQ2xhdWRlIENvZGUgcGx1Z2luIGlkIChSMS0wMiBtYW5pZmVzdCBgbmFtZWApLiAqL1xuZXhwb3J0IGNvbnN0IFBMVUdJTl9JRCA9ICdjcmFmdGhhbGwtb3B0aW1pemUnO1xuLyoqIFByZWZpeCBvZiB0aGUgcGx1Z2luJ3Mgc2xhc2ggY29tbWFuZHMsIGUuZy4gYC9jcmFmdGhhbGwtb3B0aW1pemU6Y29tcGFyZWAuICovXG5leHBvcnQgY29uc3QgQ09NTUFORF9QUkVGSVggPSBgLyR7UExVR0lOX0lEfTpgO1xuLyoqXG4gKiBucG0gcGFja2FnZSBuYW1lIChSMS0wNCk7IGBucG0gdmlld2AgcmV0dXJuZWQgNDA0IG9uIDIwMjYtMTEtMjcuIFJlc2VydmVkIGZvciBhIGxhdGVyIGNoYW5uZWw6IHJlbGVhc2UgMVxuICogc2hpcHMgd2l0aG91dCBucG0gKG93bmVyLCBjaGF0IDIwMjYtMTEtMjc6IFwiY2FuIHdlIHdvcmsgb24gR2l0SHViIG9ubHkgZm9yIG5vdz9cIiksIHNvIG5vIHVzZXItZmFjaW5nIHRleHQgbmFtZXMgaXQuXG4gKi9cbmV4cG9ydCBjb25zdCBOUE1fTkFNRSA9ICdAY3JhZnRoYWxsL29wdGltaXplJztcbi8qKiBUaGUgYmluYXJ5IChgYmluYCBpbiBwYWNrYWdlLmpzb24pLiAqL1xuZXhwb3J0IGNvbnN0IEJJTl9OQU1FID0gJ2NyYWZ0aGFsbC1vcHRpbWl6ZSc7XG4vKiogVGhlIHBhY2thZ2UgdmVyc2lvbjsgZXF1YWxzIHBhY2thZ2UuanNvbiBgdmVyc2lvbmAuICovXG5leHBvcnQgY29uc3QgQ0xJX1ZFUlNJT04gPSAnMC4xMC4wJztcbi8qKiBSZWxlYXNlIGxhYmVsIHByaW50ZWQgYWZ0ZXIgdGhlIHZlcnNpb24gd2hpbGUgdGhlIHByb2R1Y3QgaXMgaW4gYmV0YSAoYXMgQ3JhZnRoYWxsJ3MgMC4xLjAgQmV0YSkuICovXG5leHBvcnQgY29uc3QgUkVMRUFTRV9MQUJFTCA9ICdiZXRhJztcbi8qKiBUaGUgdmVyc2lvbiBhcyB1c2VycyBzZWUgaXQ6IGAwLjEuMCBiZXRhYC4gKi9cbmV4cG9ydCBjb25zdCBESVNQTEFZX1ZFUlNJT04gPSBSRUxFQVNFX0xBQkVMID8gYCR7Q0xJX1ZFUlNJT059ICR7UkVMRUFTRV9MQUJFTH1gIDogQ0xJX1ZFUlNJT047XG4vKipcbiAqIFB1YmxpYyBzb3VyY2UgcmVwb3NpdG9yeSAob3duZXIsIGNoYXQgMjAyNi0xMS0yNykuIFRoZSByZXBvc2l0b3J5IGlzIGNyZWF0ZWQgYW5kIHRoZSBjb2RlIHB1c2hlZCBvbmx5IHdpdGggdGhlXG4gKiBvd25lcidzIHB1YmxpY2F0aW9uIGdvIChSMS0xNik7IHVudGlsIHRoZW4gdGhlIFVSTCBkb2VzIG5vdCByZXNvbHZlLlxuICovXG5leHBvcnQgY29uc3QgUkVQT19VUkwgPSAnaHR0cHM6Ly9naXRodWIuY29tL2NyYWZ0aGFsbC9vcHRpbWl6ZSc7XG4vKiogcGFja2FnZS5qc29uIGBob21lcGFnZWAuICovXG5leHBvcnQgY29uc3QgSE9NRVBBR0UgPSAnaHR0cHM6Ly9jcmFmdGhhbGwuZGV2Jztcbi8qKlxuICogU3VwcG9ydCBjaGFubmVsIChSMS0xNDsgb3duZXIsIGNoYXQgMjAyNi0xMS0yNzogXCJmb3Igbm93IG5vIGUtbWFpbCBuZWVkZWQg4oCTIGxldCB0aGVtIGZpbGUgdGlja2V0cyBvbiBHaXRIdWJcIik6XG4gKiB0aGUgcHVibGljIGlzc3VlIHRyYWNrZXIgb2YgdGhlIHNvdXJjZSByZXBvc2l0b3J5LCBwYWNrYWdlLmpzb24gYGJ1Z3MudXJsYC4gVGhlcmUgaXMgbm8gc3VwcG9ydCBlLW1haWw7IHRoZVxuICogcHJpdmFjeSBjb250YWN0IG9uIHRoZSB3ZWJzaXRlIHN0YXlzIHNlcGFyYXRlLiBUaGUgdHJhY2tlciBpcyBhIHB1YmxpYyBjaGFubmVsLCBzbyBldmVyeSB0ZXh0IHRoYXQgbmFtZXMgaXQgdGVsbHNcbiAqIHVzZXJzIG5vdCB0byBwb3N0IHByb21wdCB0ZXh0LCBzZWNyZXRzIG9yIHVucmVkYWN0ZWQgcmVjb3Jkcy4gSXQgbmVlZHMgbm8gYWNjb3VudCBzdGVwLCBzbyBpdHMgc3RhdHVzIGlzXG4gKiAnY29uZmlybWVkJzsgaXQgb3BlbnMgdG8gdXNlcnMgd2hlbiB0aGUgcmVwb3NpdG9yeSBnb2VzIHB1YmxpYywgd2hpY2ggaXMgcGFydCBvZiB0aGUgcHVibGljYXRpb24gZ28gKFIxLTE2KS5cbiAqL1xuZXhwb3J0IGNvbnN0IFNVUFBPUlRfVVJMID0gYCR7UkVQT19VUkx9L2lzc3Vlc2A7XG5leHBvcnQgY29uc3QgU1VQUE9SVF9BRERSRVNTX1NUQVRVUyA9ICdjb25maXJtZWQnIGFzIGNvbnN0O1xuXG4vKiogRXZlcnkgcHVibGljIGlkLCBieSB0aGUgbmFtZSB0aGUgcmVsZWFzZSBwbGFuIChyMS5tZCBSMS0wMSkgdXNlcyBmb3IgaXQuICovXG5leHBvcnQgY29uc3QgUFVCTElDX0lEUyA9IHtcbiAgcHJvZHVjdE5hbWU6IFBST0RVQ1RfTkFNRSxcbiAgcGx1Z2luSWQ6IFBMVUdJTl9JRCxcbiAgY29tbWFuZFByZWZpeDogQ09NTUFORF9QUkVGSVgsXG4gIG5wbU5hbWU6IE5QTV9OQU1FLFxuICBiaW5OYW1lOiBCSU5fTkFNRSxcbiAgdmVyc2lvbjogQ0xJX1ZFUlNJT04sXG4gIHJlbGVhc2VMYWJlbDogUkVMRUFTRV9MQUJFTCxcbn0gYXMgY29uc3Q7XG5cbi8qKlxuICogVGhlIHN0YW5kYWxvbmUgQ0xJIG9mIHJlbGVhc2UgMSAob3duZXIsIGNoYXQgMjAyNi0xMS0yNyk6IHRoZSB6ZXJvLWRlcGVuZGVuY3kgYnVuZGxlLCBhdHRhY2hlZCB1bmRlciB0aGlzIGZpbGUgbmFtZVxuICogdG8gZXZlcnkgR2l0SHViIFJlbGVhc2Ugb2YgUkVQT19VUkwgKHRhZyBgdjx2ZXJzaW9uPmApLiBVc2VycyBydW4gaXQgd2l0aCBOb2RlLmpzIDIwKyAoYG5vZGUgPGFzc2V0PiDigKZgLCBvciBtYWtlIGl0XG4gKiBleGVjdXRhYmxlIGFuZCBwdXQgaXQgb24gUEFUSCkuIGBucG0gcnVuIG9wdGltaXplOnJlbGVhc2UtYXNzZXRgIGJ1aWxkcyB0aGUgZmlsZSBhbmQgcHJpbnRzIGl0cyBTSEEtMjU2LlxuICovXG5leHBvcnQgY29uc3QgUkVMRUFTRV9BU1NFVCA9IGAke0JJTl9OQU1FfS5tanNgO1xuLyoqIFRoZSBwcm9qZWN0J3MgR2l0SHViIFJlbGVhc2VzIHBhZ2UuICovXG5leHBvcnQgY29uc3QgUkVMRUFTRVNfVVJMID0gYCR7UkVQT19VUkx9L3JlbGVhc2VzYDtcbi8qKiBEb3dubG9hZCBVUkwgb2YgdGhlIGFzc2V0IG9mIHRoZSBuZXdlc3QgcmVsZWFzZSAoR2l0SHViJ3MgYHJlbGVhc2VzL2xhdGVzdC9kb3dubG9hZC88YXNzZXQ+YCByZWRpcmVjdCkuICovXG5leHBvcnQgY29uc3QgUkVMRUFTRV9BU1NFVF9MQVRFU1RfVVJMID0gYCR7UkVMRUFTRVNfVVJMfS9sYXRlc3QvZG93bmxvYWQvJHtSRUxFQVNFX0FTU0VUfWA7XG4vKiogRG93bmxvYWQgVVJMIG9mIHRoZSBhc3NldCBvZiBvbmUgcmVsZWFzZSwgdGFnIGB2PHZlcnNpb24+YC4gKi9cbmV4cG9ydCBjb25zdCByZWxlYXNlQXNzZXRVcmwgPSAodmVyc2lvbjogc3RyaW5nID0gQ0xJX1ZFUlNJT04pOiBzdHJpbmcgPT4gYCR7UkVMRUFTRVNfVVJMfS9kb3dubG9hZC92JHt2ZXJzaW9ufS8ke1JFTEVBU0VfQVNTRVR9YDtcblxuLyoqIFRoZSBwdWJsaWMgcGx1Z2luIG1hcmtldHBsYWNlIG9mIHRoZSBDcmFmdGhhbGwgZmFtaWx5IChzaGFyZWQgd2l0aCBDcmFmdGhhbGwsIG93bmVyIDIwMjYtMTEtMjUpLiAqL1xuZXhwb3J0IGNvbnN0IE1BUktFVFBMQUNFID0gJ2NyYWZ0aGFsbCc7XG4vKiogV2hhdCBgLS1tYXJrZXRwbGFjZWAgLyBgbWFya2V0cGxhY2UgYWRkYCBnZXRzOiB0aGUgR2l0SHViIHJlcG9zaXRvcnkgdGhhdCBob3N0cyB0aGUgbWFya2V0cGxhY2UuICovXG5leHBvcnQgY29uc3QgTUFSS0VUUExBQ0VfU09VUkNFID0gJ2NyYWZ0aGFsbC9wbHVnaW5zJztcbi8qKlxuICogRmlyc3QgQ2xhdWRlIENvZGUgdmVyc2lvbiB3aXRoIHRoZSBvbmUtY29tbWFuZCBpbnN0YWxsIGBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgPHBsdWdpbj4gLS1tYXJrZXRwbGFjZSA8c291cmNlPmBcbiAqIChbUzRdOyB0aGUgc2FtZSBmYWN0IGFzIENyYWZ0aGFsbCdzIE9ORV9DT01NQU5EX1NJTkNFLCBwaW5uZWQgZXF1YWwgYnkgdGhlIHdlYnNpdGUncyB0ZXN0cykuXG4gKi9cbmV4cG9ydCBjb25zdCBPTkVfQ09NTUFORF9TSU5DRSA9ICcyLjEuMjkyJztcblxuLyoqIFRoZSBpbnN0YWxsIGFuZCBmaXJzdC1ydW4gY29tbWFuZHMsIGluIHRoZSBvcmRlciB0aGUgdXNlciB0eXBlcyB0aGVtIChSRUFETUUgXCJJbnN0YWxsXCIsIFwiUXVpY2sgc3RhcnRcIikuICovXG5leHBvcnQgY29uc3QgSU5TVEFMTCA9IHtcbiAgLyoqIE9uZSBjb21tYW5kIChDbGF1ZGUgQ29kZSBPTkVfQ09NTUFORF9TSU5DRSspOiBhZGRzIHRoZSBtYXJrZXRwbGFjZSB3aGVuIG5lZWRlZCwgdGhlbiBpbnN0YWxscyB0aGUgcGx1Z2luLiAqL1xuICBvbmU6IGBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgJHtQTFVHSU5fSUR9IC0tbWFya2V0cGxhY2UgJHtNQVJLRVRQTEFDRV9TT1VSQ0V9YCxcbiAgLyoqIE9sZGVyIENsYXVkZSBDb2RlOiB0aGUgdHdvIFJFQURNRSBjb21tYW5kcy4gKi9cbiAgZmFsbGJhY2s6IFtgY2xhdWRlIHBsdWdpbiBtYXJrZXRwbGFjZSBhZGQgJHtNQVJLRVRQTEFDRV9TT1VSQ0V9YCwgYGNsYXVkZSBwbHVnaW4gaW5zdGFsbCAke1BMVUdJTl9JRH1AJHtNQVJLRVRQTEFDRX1gXSxcbiAgLyoqIEluc2lkZSBhIHJ1bm5pbmcgQ2xhdWRlIENvZGUgc2Vzc2lvbi4gKi9cbiAgaW5TZXNzaW9uOiBbYC9wbHVnaW4gaW5zdGFsbCAke1BMVUdJTl9JRH0gLS1tYXJrZXRwbGFjZSAke01BUktFVFBMQUNFX1NPVVJDRX1gLCAnL3JlbG9hZC1wbHVnaW5zJ10sXG4gIC8qKiBSZW1vdmVzIHRoZSBwbHVnaW4gYWdhaW4gKGBjbGF1ZGUgcGx1Z2luIHVuaW5zdGFsbCA8cGx1Z2luPkA8bWFya2V0cGxhY2U+YCwgYXMgQ3JhZnRoYWxsJ3MgdW5pbnN0YWxsQ29tbWFuZCkuICovXG4gIHVuaW5zdGFsbDogYGNsYXVkZSBwbHVnaW4gdW5pbnN0YWxsICR7UExVR0lOX0lEfUAke01BUktFVFBMQUNFfWAsXG4gIC8qKiBUaGUgZmlyc3QgY29tbWFuZCB0byBydW4gaW4gQ2xhdWRlIENvZGUgYWZ0ZXIgdGhlIGluc3RhbGwuICovXG4gIGZpcnN0UnVuOiBgJHtDT01NQU5EX1BSRUZJWH11c2FnZWAsXG4gIC8qKiBXaXRob3V0IHRoZSBwbHVnaW46IGRvd25sb2FkIHRoZSBzdGFuZGFsb25lIENMSSBmcm9tIHRoZSBuZXdlc3QgR2l0SHViIFJlbGVhc2UgKHJlbGVhc2UgMSBoYXMgbm8gbnBtIHBhY2thZ2UpLiAqL1xuICBjbGlEb3dubG9hZDogYGN1cmwgLWZzU0xPICR7UkVMRUFTRV9BU1NFVF9MQVRFU1RfVVJMfWAsXG4gIGNsaUhlbHA6IGBub2RlICR7UkVMRUFTRV9BU1NFVH0gLS1oZWxwYCxcbiAgY2xpVXNhZ2U6IGBub2RlICR7UkVMRUFTRV9BU1NFVH0gdXNhZ2VgLFxuICAvKiogT3B0aW9uYWw6IHRoZSBkb3dubG9hZGVkIGZpbGUgYXMgdGhlIGBjcmFmdGhhbGwtb3B0aW1pemVgIGNvbW1hbmQgKHRoZSBxdWljayBzdGFydCdzIHNwZWxsaW5nKS4gKi9cbiAgY2xpT25QYXRoOiBbYGNobW9kICt4ICR7UkVMRUFTRV9BU1NFVH1gLCBgbXYgJHtSRUxFQVNFX0FTU0VUfSB+Ly5sb2NhbC9iaW4vJHtCSU5fTkFNRX1gXSxcbiAgLyoqIFRoZSBSRUFETUUgcXVpY2sgc3RhcnQgKGFib3V0IDUgbWludXRlcywgbm90aGluZyBzcGVudCksIHdpdGggdGhlIGJpbmFyeSBuYW1lLiAqL1xuICBxdWlja1N0YXJ0OiBbXG4gICAgYCR7QklOX05BTUV9IGNvbmZpZyBzZXQgYmlsbGluZyBzdWJzY3JpcHRpb25gLFxuICAgIGAke0JJTl9OQU1FfSB1c2FnZWAsXG4gICAgYCR7QklOX05BTUV9IGZpeHR1cmUgYWRkIGZpeC1sb2dpbiAtLXByb21wdCB0YXNrcy9maXgtbG9naW4ubWQgLS1jaGVjayBcIm5wbSB0ZXN0XCJgLFxuICAgICdnaXQgZGlmZiA+IHRyaW0tY2xhdWRlLW1kLnBhdGNoJyxcbiAgICBgJHtCSU5fTkFNRX0gY29tcGFyZSAtLWNoYW5nZSB0cmltLWNsYXVkZS1tZC5wYXRjaCAtLXBsYW4tb25seWAsXG4gIF0sXG59IGFzIGNvbnN0O1xuIl0sImZpbGUiOiIvQGZzL3ByaXZhdGUvdmFyL2ZvbGRlcnMvOHkvczY1cDhkbGowZzNfODZ5d18xeXEwYzljMDAwMGduL1QvY3JhZnRoYWxsLXRyYWluLUxtRGNLUy9vcHRpbWl6ZS1leHBvcnQvbGlicy9jcmFmdGhhbGwtb3B0aW1pemUtZW5naW5lL3NyYy9icmFuZC50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9wcml2YXRlL3Zhci9mb2xkZXJzLzh5L3M2NXA4ZGxqMGczXzg2eXdfMXlxMGM5YzAwMDBnbi9UL2NyYWZ0aGFsbC10cmFpbi1MbURjS1Mvb3B0aW1pemUtZXhwb3J0L2xpYnMvY3JhZnRoYWxsLW9wdGltaXplLWVuZ2luZS9zcmMvYnJhbmQudHMiLHsidXJscyI6IjUiLCJpZHMiOiI2In0sW10sW10sW10se31d

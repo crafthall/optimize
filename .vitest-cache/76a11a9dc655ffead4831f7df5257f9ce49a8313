@@ -1,0 +1,44 @@
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/private/var/folders/8y/s65p8dlj0g3_86yw_1yq0c9c0000gn/T/crafthall-train-LmDcKS/optimize-export/node_modules/fast-check/lib/fast-check.js", {"importedNames":["default"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/@fs/private/var/folders/8y/s65p8dlj0g3_86yw_1yq0c9c0000gn/T/crafthall-train-LmDcKS/optimize-export/node_modules/vitest/dist/index.js", {"importedNames":["describe","expect","it"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/src/index.ts", {"importedNames":["printedVerdictCode","verdictCode"]});
+// Rounding may only weaken a verdict, never strengthen it (Lead decision on).
+
+
+
+const strength = {
+	"not-enough-evidence": 0,
+	"likely-saving": 1,
+	"measured-saving": 2
+};
+(0,__vite_ssr_import_1__.describe)("printedVerdictCode", () => {
+	(0,__vite_ssr_import_1__.it)("an upper bound of 0.9996 prints as 1.000 and is not enough evidence", () => {
+		(0,__vite_ssr_import_1__.expect)((0,__vite_ssr_import_2__.verdictCode)(.88, [.7, .9996])).toBe("likely-saving");
+		(0,__vite_ssr_import_1__.expect)((0,__vite_ssr_import_2__.printedVerdictCode)(.88, [.7, .9996])).toBe("not-enough-evidence");
+	});
+	(0,__vite_ssr_import_1__.it)("an upper bound of 0.8504 prints as 0.850 but stays likely, not measured", () => {
+		(0,__vite_ssr_import_1__.expect)((0,__vite_ssr_import_2__.verdictCode)(.8, [.7, .8504])).toBe("likely-saving");
+		(0,__vite_ssr_import_1__.expect)((0,__vite_ssr_import_2__.printedVerdictCode)(.8, [.7, .8504])).toBe("likely-saving");
+	});
+	(0,__vite_ssr_import_1__.it)("property: the printed verdict is never stronger than the unrounded one", () => {
+		__vite_ssr_import_0__.default.assert(__vite_ssr_import_0__.default.property(__vite_ssr_import_0__.default.double({
+			min: .3,
+			max: 1.3,
+			noNaN: true
+		}), __vite_ssr_import_0__.default.double({
+			min: 0,
+			max: .4,
+			noNaN: true
+		}), __vite_ssr_import_0__.default.double({
+			min: 0,
+			max: .4,
+			noNaN: true
+		}), (r, a, b) => {
+			const ci = [r - a, r + b];
+			(0,__vite_ssr_import_1__.expect)(strength[(0,__vite_ssr_import_2__.printedVerdictCode)(r, ci)]).toBeLessThanOrEqual(strength[(0,__vite_ssr_import_2__.verdictCode)(r, ci)]);
+		}), { numRuns: 2e3 });
+	});
+});
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJtYXBwaW5ncyI6IkFBQ0E7QUFDQTtBQUNBOzs7OztBQUVBLE1BQU0sV0FBVztDQUFFLHVCQUF1QjtDQUFHLGlCQUFpQjtDQUFHLG1CQUFtQjtBQUFFO0FBRXRGLG1DQUFTLDRCQUE0QjtDQUNuQyw2QkFBRyw2RUFBNkU7RUFDOUUsaUNBQU8sc0NBQVksS0FBTSxDQUFDLElBQUssS0FBTSxDQUFDLENBQUMsQ0FBQyxDQUFDLEtBQUssZUFBZTtFQUM3RCxpQ0FBTyw2Q0FBbUIsS0FBTSxDQUFDLElBQUssS0FBTSxDQUFDLENBQUMsQ0FBQyxDQUFDLEtBQUsscUJBQXFCO0NBQzVFLENBQUM7Q0FFRCw2QkFBRyxpRkFBaUY7RUFDbEYsaUNBQU8sc0NBQVksSUFBSyxDQUFDLElBQUssS0FBTSxDQUFDLENBQUMsQ0FBQyxDQUFDLEtBQUssZUFBZTtFQUM1RCxpQ0FBTyw2Q0FBbUIsSUFBSyxDQUFDLElBQUssS0FBTSxDQUFDLENBQUMsQ0FBQyxDQUFDLEtBQUssZUFBZTtDQUNyRSxDQUFDO0NBRUQsNkJBQUcsZ0ZBQWdGO0VBQ2pGLDhCQUFHLE9BQ0QsOEJBQUcsU0FBUyw4QkFBRyxPQUFPO0dBQUUsS0FBSztHQUFLLEtBQUs7R0FBSyxPQUFPO0VBQUssQ0FBQyxHQUFHLDhCQUFHLE9BQU87R0FBRSxLQUFLO0dBQUcsS0FBSztHQUFLLE9BQU87RUFBSyxDQUFDLEdBQUcsOEJBQUcsT0FBTztHQUFFLEtBQUs7R0FBRyxLQUFLO0dBQUssT0FBTztFQUFLLENBQUMsSUFBSSxHQUFHLEdBQUcsTUFBTTtHQUNuSyxNQUFNLEtBQXVCLENBQUMsSUFBSSxHQUFHLElBQUksQ0FBQztHQUMxQyxpQ0FBTyxTQUFTLDZDQUFtQixHQUFHLEVBQUUsRUFBRSxDQUFDLENBQUMsb0JBQW9CLFNBQVMsc0NBQVksR0FBRyxFQUFFLEVBQUU7RUFDOUYsQ0FBQyxHQUNELEVBQUUsU0FBUyxJQUFLLENBQ2xCO0NBQ0YsQ0FBQztBQUNILENBQUMiLCJuYW1lcyI6W10sImlnbm9yZUxpc3QiOltdLCJzb3VyY2VzIjpbInByaW50ZWQtdmVyZGljdC50ZXN0LnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8vIFJvdW5kaW5nIG1heSBvbmx5IHdlYWtlbiBhIHZlcmRpY3QsIG5ldmVyIHN0cmVuZ3RoZW4gaXQgKExlYWQgZGVjaXNpb24gb24pLlxuaW1wb3J0IGZjIGZyb20gJ2Zhc3QtY2hlY2snO1xuaW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICd2aXRlc3QnO1xuaW1wb3J0IHsgcHJpbnRlZFZlcmRpY3RDb2RlLCB2ZXJkaWN0Q29kZSB9IGZyb20gJy4uL3NyYyc7XG5cbmNvbnN0IHN0cmVuZ3RoID0geyAnbm90LWVub3VnaC1ldmlkZW5jZSc6IDAsICdsaWtlbHktc2F2aW5nJzogMSwgJ21lYXN1cmVkLXNhdmluZyc6IDIgfSBhcyBjb25zdDtcblxuZGVzY3JpYmUoJ3ByaW50ZWRWZXJkaWN0Q29kZScsICgpID0+IHtcbiAgaXQoJ2FuIHVwcGVyIGJvdW5kIG9mIDAuOTk5NiBwcmludHMgYXMgMS4wMDAgYW5kIGlzIG5vdCBlbm91Z2ggZXZpZGVuY2UnLCAoKSA9PiB7XG4gICAgZXhwZWN0KHZlcmRpY3RDb2RlKDAuODgsIFswLjcsIDAuOTk5Nl0pKS50b0JlKCdsaWtlbHktc2F2aW5nJyk7XG4gICAgZXhwZWN0KHByaW50ZWRWZXJkaWN0Q29kZSgwLjg4LCBbMC43LCAwLjk5OTZdKSkudG9CZSgnbm90LWVub3VnaC1ldmlkZW5jZScpO1xuICB9KTtcblxuICBpdCgnYW4gdXBwZXIgYm91bmQgb2YgMC44NTA0IHByaW50cyBhcyAwLjg1MCBidXQgc3RheXMgbGlrZWx5LCBub3QgbWVhc3VyZWQnLCAoKSA9PiB7XG4gICAgZXhwZWN0KHZlcmRpY3RDb2RlKDAuOCwgWzAuNywgMC44NTA0XSkpLnRvQmUoJ2xpa2VseS1zYXZpbmcnKTtcbiAgICBleHBlY3QocHJpbnRlZFZlcmRpY3RDb2RlKDAuOCwgWzAuNywgMC44NTA0XSkpLnRvQmUoJ2xpa2VseS1zYXZpbmcnKTtcbiAgfSk7XG5cbiAgaXQoJ3Byb3BlcnR5OiB0aGUgcHJpbnRlZCB2ZXJkaWN0IGlzIG5ldmVyIHN0cm9uZ2VyIHRoYW4gdGhlIHVucm91bmRlZCBvbmUnLCAoKSA9PiB7XG4gICAgZmMuYXNzZXJ0KFxuICAgICAgZmMucHJvcGVydHkoZmMuZG91YmxlKHsgbWluOiAwLjMsIG1heDogMS4zLCBub05hTjogdHJ1ZSB9KSwgZmMuZG91YmxlKHsgbWluOiAwLCBtYXg6IDAuNCwgbm9OYU46IHRydWUgfSksIGZjLmRvdWJsZSh7IG1pbjogMCwgbWF4OiAwLjQsIG5vTmFOOiB0cnVlIH0pLCAociwgYSwgYikgPT4ge1xuICAgICAgICBjb25zdCBjaTogW251bWJlciwgbnVtYmVyXSA9IFtyIC0gYSwgciArIGJdO1xuICAgICAgICBleHBlY3Qoc3RyZW5ndGhbcHJpbnRlZFZlcmRpY3RDb2RlKHIsIGNpKV0pLnRvQmVMZXNzVGhhbk9yRXF1YWwoc3RyZW5ndGhbdmVyZGljdENvZGUociwgY2kpXSk7XG4gICAgICB9KSxcbiAgICAgIHsgbnVtUnVuczogMjAwMCB9LFxuICAgICk7XG4gIH0pO1xufSk7XG4iXSwiZmlsZSI6Ii90ZXN0cy9wcmludGVkLXZlcmRpY3QudGVzdC50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9wcml2YXRlL3Zhci9mb2xkZXJzLzh5L3M2NXA4ZGxqMGczXzg2eXdfMXlxMGM5YzAwMDBnbi9UL2NyYWZ0aGFsbC10cmFpbi1MbURjS1Mvb3B0aW1pemUtZXhwb3J0L2xpYnMvY3JhZnRoYWxsLW9wdGltaXplLWVuZ2luZS90ZXN0cy9wcmludGVkLXZlcmRpY3QudGVzdC50cyIseyJ1cmxzIjoiNSIsImlkcyI6IjYifSxbIjciLCI4IiwiOSJdLFtdLFsiNyIsIjgiLCI5Il0se30sIi9AZnMvcHJpdmF0ZS92YXIvZm9sZGVycy84eS9zNjVwOGRsajBnM184Nnl3XzF5cTBjOWMwMDAwZ24vVC9jcmFmdGhhbGwtdHJhaW4tTG1EY0tTL29wdGltaXplLWV4cG9ydC9ub2RlX21vZHVsZXMvZmFzdC1jaGVjay9saWIvZmFzdC1jaGVjay5qcyIsIi9AZnMvcHJpdmF0ZS92YXIvZm9sZGVycy84eS9zNjVwOGRsajBnM184Nnl3XzF5cTBjOWMwMDAwZ24vVC9jcmFmdGhhbGwtdHJhaW4tTG1EY0tTL29wdGltaXplLWV4cG9ydC9ub2RlX21vZHVsZXMvdml0ZXN0L2Rpc3QvaW5kZXguanMiLCIvc3JjL2luZGV4LnRzIl0=

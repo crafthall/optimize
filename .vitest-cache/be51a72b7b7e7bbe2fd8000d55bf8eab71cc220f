@@ -1,0 +1,179 @@
+__vite_ssr_exportName__("BUNDLE", () => { try { return BUNDLE } catch {} });
+__vite_ssr_exportName__("APPROVED", () => { try { return APPROVED } catch {} });
+__vite_ssr_exportName__("writeStubClaude", () => { try { return writeStubClaude } catch {} });
+__vite_ssr_exportName__("resolveClaude", () => { try { return resolveClaude } catch {} });
+__vite_ssr_exportName__("assertNoRealClaude", () => { try { return assertNoRealClaude } catch {} });
+__vite_ssr_exportName__("e2ePath", () => { try { return e2ePath } catch {} });
+__vite_ssr_exportName__("runCli", () => { try { return runCli } catch {} });
+__vite_ssr_exportName__("runNpm", () => { try { return runNpm } catch {} });
+__vite_ssr_exportName__("spawnCli", () => { try { return spawnCli } catch {} });
+__vite_ssr_exportName__("runShell", () => { try { return runShell } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("node:child_process", {"importedNames":["execFileSync","spawn","spawnSync"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("node:fs", {"importedNames":["chmodSync","mkdirSync","mkdtempSync","realpathSync","rmSync","symlinkSync","writeFileSync"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("node:os", {"importedNames":["tmpdir"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("node:path", {"importedNames":["join"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("node:url", {"importedNames":["pathToFileURL"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/@fs/private/var/folders/8y/s65p8dlj0g3_86yw_1yq0c9c0000gn/T/crafthall-train-LmDcKS/optimize-export/node_modules/vitest/dist/index.js", {"importedNames":["afterAll"]});
+// The one way an E2E test of the built CLI gets a PATH and spawns the binary. Rule: no test ever runs the
+// real `claude` or touches the network. The PATH holds only an optional stub folder, a private folder with symlinks
+// to node and git (the folder of node may also hold a real `claude` from a global npm install – the 2026-11-26
+// incident) and /usr/bin:/bin. Every PATH is checked before use: `claude` must resolve to a stub written through
+// writeStubClaude or to nothing; anything else throws before the CLI starts. The guard test
+// (e2e-guard.test.ts) fails when an E2E file builds a PATH or spawns the binary without this module.
+
+
+
+
+
+
+const BUNDLE = (0,__vite_ssr_import_3__.join)(__vite_ssr_import_meta__.dirname, "..", "dist", "crafthall-optimize.mjs");
+/** System folders allowed on an E2E PATH (shell utilities); checked like everything else. */
+const SYSTEM_DIRS = ["/usr/bin", "/bin"];
+const toolsDir = (0,__vite_ssr_import_1__.mkdtempSync)((0,__vite_ssr_import_3__.join)((0,__vite_ssr_import_2__.tmpdir)(), "optimize-e2e-tools-"));
+(0,__vite_ssr_import_1__.symlinkSync)(process.execPath, (0,__vite_ssr_import_3__.join)(toolsDir, "node"));
+(0,__vite_ssr_import_1__.symlinkSync)((0,__vite_ssr_import_0__.execFileSync)("/usr/bin/env", ["which", "git"], { encoding: "utf8" }).trim(), (0,__vite_ssr_import_3__.join)(toolsDir, "git"));
+process.on("exit", () => (0,__vite_ssr_import_1__.rmSync)(toolsDir, {
+	recursive: true,
+	force: true
+}));
+// A test worker is stopped without an 'exit' event, so the line above alone left one folder per test file behind
+// (thousands in the system temp folder, 2026-12-06). This module is loaded once per test file: remove it when that file ends.
+(0,__vite_ssr_import_5__.afterAll)(() => (0,__vite_ssr_import_1__.rmSync)(toolsDir, {
+	recursive: true,
+	force: true
+}));
+/**
+*: `--yes` no longer approves AI runs, and the E2E child has no terminal to answer "y" in. An argument equal to
+* APPROVED is removed and replaced by a preload that sets main.ts's test seam `approveInTerminal`, as a user typing
+* "y" at the confirmation would. Merges into the seam object, so it combines with another preload (gitTimeoutMs).
+*/
+const APPROVED = "<e2e: approved in a terminal>";
+const approvePreload = (0,__vite_ssr_import_3__.join)(toolsDir, "approve-in-terminal.mjs");
+(0,__vite_ssr_import_1__.writeFileSync)(approvePreload, "const k = Symbol.for('crafthall-optimize.test.node-deps-options');\nglobalThis[k] = { ...(globalThis[k] ?? {}), approveInTerminal: true };\n");
+const withApproval = (args, nodeArgs = []) => args.includes(APPROVED) ? {
+	args: args.filter((a) => a !== APPROVED),
+	nodeArgs: [
+		...nodeArgs,
+		"--import",
+		(0,__vite_ssr_import_4__.pathToFileURL)(approvePreload).href
+	]
+} : {
+	args: [...args],
+	nodeArgs: [...nodeArgs]
+};
+/** Real paths of the stub `claude` scripts this test file wrote; the only `claude` an E2E PATH may resolve to. */
+const stubs = new Set();
+/** Writes an executable stub `claude` into `binDir` and registers it as allowed. Returns its path. */
+function writeStubClaude(binDir, source) {
+	(0,__vite_ssr_import_1__.mkdirSync)(binDir, { recursive: true });
+	const file = (0,__vite_ssr_import_3__.join)(binDir, "claude");
+	(0,__vite_ssr_import_1__.writeFileSync)(file, source);
+	(0,__vite_ssr_import_1__.chmodSync)(file, 493);
+	stubs.add((0,__vite_ssr_import_1__.realpathSync)(file));
+	return file;
+};
+/** What `claude` resolves to on `path` (POSIX `command -v`), or null when it is not found. */
+function resolveClaude(path) {
+	const r = (0,__vite_ssr_import_0__.spawnSync)("/bin/sh", ["-c", "command -v claude"], {
+		env: { PATH: path },
+		encoding: "utf8"
+	});
+	const found = r.stdout?.trim() ?? "";
+	return r.status === 0 && found !== "" ? found : null;
+};
+/** Throws unless `claude` on `path` is a registered stub or absent. */
+function assertNoRealClaude(path) {
+	if (!path) throw new Error("E2E env has no PATH; build it with e2ePath()");
+	const found = resolveClaude(path);
+	if (found === null) return;
+	let real = found;
+	try {
+		real = (0,__vite_ssr_import_1__.realpathSync)(found);
+	} catch {};
+	if (!stubs.has(real)) throw new Error(`E2E PATH resolves \`claude\` to ${found}, which is no test stub – no test may run the real claude`);
+};
+/** The E2E PATH: the stub folder first when given, then node and git, then /usr/bin:/bin. Checked before return. */
+function e2ePath(stubBinDir) {
+	const path = [
+		...stubBinDir ? [stubBinDir] : [],
+		toolsDir,
+		...SYSTEM_DIRS
+	].join(":");
+	assertNoRealClaude(path);
+	return path;
+};
+/** Runs the built CLI with node after checking the PATH it gets. The only place an E2E spawns the binary. */
+function runCli(args, options) {
+	assertNoRealClaude(options.env.PATH);
+	const run = withApproval(args, options.nodeArgs);
+	return (0,__vite_ssr_import_0__.spawnSync)(process.execPath, [
+		...run.nodeArgs,
+		BUNDLE,
+		...run.args
+	], {
+		cwd: options.cwd,
+		env: options.env,
+		input: options.input,
+		encoding: "utf8",
+		timeout: options.timeout ?? 12e4
+	});
+};
+/** npm's own entry scripts next to the running node (`<prefix>/lib/node_modules/npm/bin/`), run with node directly so
+* the node folder – which may hold a real `claude` – never goes on a PATH. */
+const NPM_BIN = (0,__vite_ssr_import_3__.join)(process.execPath, "..", "..", "lib", "node_modules", "npm", "bin");
+/**
+* Runs `npm` or `npx` (R1-04 package E2E: `npm pack`, install of the tarball, `npx crafthall-optimize`) after the
+* same PATH check as runCli. The env is the child's whole environment; give it a clean HOME and npm cache.
+*/
+function runNpm(tool, args, options) {
+	assertNoRealClaude(options.env.PATH);
+	return (0,__vite_ssr_import_0__.spawnSync)(process.execPath, [(0,__vite_ssr_import_3__.join)(NPM_BIN, `${tool}-cli.js`), ...args], {
+		cwd: options.cwd,
+		env: options.env,
+		input: options.input,
+		encoding: "utf8",
+		timeout: options.timeout ?? 12e4
+	});
+};
+/**
+* Starts the built CLI without waiting, in its own process group, after the same PATH check. A test sends
+* `process.kill(-child.pid, 'SIGINT')` to the group, which is what Ctrl-C in a terminal does: the CLI and its running
+* child (the stub `claude`) both get the signal.
+*/
+function spawnCli(args, options) {
+	assertNoRealClaude(options.env.PATH);
+	const run = withApproval(args, options.nodeArgs);
+	return (0,__vite_ssr_import_0__.spawn)(process.execPath, [
+		...run.nodeArgs,
+		BUNDLE,
+		...run.args
+	], {
+		cwd: options.cwd,
+		env: options.env,
+		detached: true,
+		stdio: [
+			"ignore",
+			"pipe",
+			"pipe"
+		]
+	});
+};
+/**
+* Runs one shell command line with /bin/sh after the same PATH check (R1-02): the plugin E2E runs the
+* `!`-lines and the confirm command of the plugin's slash commands as Claude Code would, with `${CLAUDE_PLUGIN_ROOT}`
+* and `$ARGUMENTS` already substituted. `node` in the line resolves to the private node symlink of e2ePath.
+*/
+function runShell(line, options) {
+	assertNoRealClaude(options.env.PATH);
+	return (0,__vite_ssr_import_0__.spawnSync)("/bin/sh", ["-c", line], {
+		cwd: options.cwd,
+		env: options.env,
+		input: options.input,
+		encoding: "utf8",
+		timeout: options.timeout ?? 12e4
+	});
+}
+//# sourceMappingSource=vite-generated
+//# sourceMappingURL=data:application/json;base64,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LFFBQVE7RUFDYixPQUFPLFFBQVE7RUFDZixVQUFVO0VBQ1YsU0FBUyxRQUFRLFdBQVc7Q0FDOUIsQ0FBQztBQUNIOzs7QUFJQSxNQUFNLFVBQVUsK0JBQUssUUFBUSxVQUFVLE1BQU0sTUFBTSxPQUFPLGdCQUFnQixPQUFPLEtBQUs7Ozs7O0FBTS9FLFNBQVMsT0FBTyxNQUFxQixNQUF5QixTQUFrRDtDQUNySCxtQkFBbUIsUUFBUSxJQUFJLElBQUk7Q0FDbkMsT0FBTyxvQ0FBVSxRQUFRLFVBQVUsQ0FBQywrQkFBSyxTQUFTLEdBQUcsS0FBSyxRQUFRLEdBQUcsR0FBRyxJQUFJLEdBQUc7RUFDN0UsS0FBSyxRQUFRO0VBQ2IsS0FBSyxRQUFRO0VBQ2IsT0FBTyxRQUFRO0VBQ2YsVUFBVTtFQUNWLFNBQVMsUUFBUSxXQUFXO0NBQzlCLENBQUM7QUFDSDs7Ozs7O0FBT08sU0FBUyxTQUFTLE1BQXlCLFNBQWlFO0NBQ2pILG1CQUFtQixRQUFRLElBQUksSUFBSTtDQUNuQyxNQUFNLE1BQU0sYUFBYSxNQUFNLFFBQVEsUUFBUTtDQUMvQyxPQUFPLGdDQUFNLFFBQVEsVUFBVTtFQUFDLEdBQUcsSUFBSTtFQUFVO0VBQVEsR0FBRyxJQUFJO0NBQUksR0FBRztFQUFFLEtBQUssUUFBUTtFQUFLLEtBQUssUUFBUTtFQUFLLFVBQVU7RUFBTSxPQUFPO0dBQUM7R0FBVTtHQUFRO0VBQU07Q0FBRSxDQUFDO0FBQ2xLOzs7Ozs7QUFPTyxTQUFTLFNBQVMsTUFBYyxTQUFrRDtDQUN2RixtQkFBbUIsUUFBUSxJQUFJLElBQUk7Q0FDbkMsT0FBTyxvQ0FBVSxXQUFXLENBQUMsTUFBTSxJQUFJLEdBQUc7RUFDeEMsS0FBSyxRQUFRO0VBQ2IsS0FBSyxRQUFRO0VBQ2IsT0FBTyxRQUFRO0VBQ2YsVUFBVTtFQUNWLFNBQVMsUUFBUSxXQUFXO0NBQzlCLENBQUM7QUFDSCIsIm5hbWVzIjpbXSwiaWdub3JlTGlzdCI6W10sInNvdXJjZXMiOlsiZTJlLXBhdGgudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLy8gVGhlIG9uZSB3YXkgYW4gRTJFIHRlc3Qgb2YgdGhlIGJ1aWx0IENMSSBnZXRzIGEgUEFUSCBhbmQgc3Bhd25zIHRoZSBiaW5hcnkuIFJ1bGU6IG5vIHRlc3QgZXZlciBydW5zIHRoZVxuLy8gcmVhbCBgY2xhdWRlYCBvciB0b3VjaGVzIHRoZSBuZXR3b3JrLiBUaGUgUEFUSCBob2xkcyBvbmx5IGFuIG9wdGlvbmFsIHN0dWIgZm9sZGVyLCBhIHByaXZhdGUgZm9sZGVyIHdpdGggc3ltbGlua3Ncbi8vIHRvIG5vZGUgYW5kIGdpdCAodGhlIGZvbGRlciBvZiBub2RlIG1heSBhbHNvIGhvbGQgYSByZWFsIGBjbGF1ZGVgIGZyb20gYSBnbG9iYWwgbnBtIGluc3RhbGwg4oCTIHRoZSAyMDI2LTExLTI2XG4vLyBpbmNpZGVudCkgYW5kIC91c3IvYmluOi9iaW4uIEV2ZXJ5IFBBVEggaXMgY2hlY2tlZCBiZWZvcmUgdXNlOiBgY2xhdWRlYCBtdXN0IHJlc29sdmUgdG8gYSBzdHViIHdyaXR0ZW4gdGhyb3VnaFxuLy8gd3JpdGVTdHViQ2xhdWRlIG9yIHRvIG5vdGhpbmc7IGFueXRoaW5nIGVsc2UgdGhyb3dzIGJlZm9yZSB0aGUgQ0xJIHN0YXJ0cy4gVGhlIGd1YXJkIHRlc3Rcbi8vIChlMmUtZ3VhcmQudGVzdC50cykgZmFpbHMgd2hlbiBhbiBFMkUgZmlsZSBidWlsZHMgYSBQQVRIIG9yIHNwYXducyB0aGUgYmluYXJ5IHdpdGhvdXQgdGhpcyBtb2R1bGUuXG5pbXBvcnQgeyBleGVjRmlsZVN5bmMsIHNwYXduLCBzcGF3blN5bmMsIHR5cGUgQ2hpbGRQcm9jZXNzLCB0eXBlIFNwYXduU3luY1JldHVybnMgfSBmcm9tICdub2RlOmNoaWxkX3Byb2Nlc3MnO1xuaW1wb3J0IHsgY2htb2RTeW5jLCBta2RpclN5bmMsIG1rZHRlbXBTeW5jLCByZWFscGF0aFN5bmMsIHJtU3luYywgc3ltbGlua1N5bmMsIHdyaXRlRmlsZVN5bmMgfSBmcm9tICdub2RlOmZzJztcbmltcG9ydCB7IHRtcGRpciB9IGZyb20gJ25vZGU6b3MnO1xuaW1wb3J0IHsgam9pbiB9IGZyb20gJ25vZGU6cGF0aCc7XG5pbXBvcnQgeyBwYXRoVG9GaWxlVVJMIH0gZnJvbSAnbm9kZTp1cmwnO1xuaW1wb3J0IHsgYWZ0ZXJBbGwgfSBmcm9tICd2aXRlc3QnO1xuXG5leHBvcnQgY29uc3QgQlVORExFID0gam9pbihpbXBvcnQubWV0YS5kaXJuYW1lLCAnLi4nLCAnZGlzdCcsICdjcmFmdGhhbGwtb3B0aW1pemUubWpzJyk7XG5cbi8qKiBTeXN0ZW0gZm9sZGVycyBhbGxvd2VkIG9uIGFuIEUyRSBQQVRIIChzaGVsbCB1dGlsaXRpZXMpOyBjaGVja2VkIGxpa2UgZXZlcnl0aGluZyBlbHNlLiAqL1xuY29uc3QgU1lTVEVNX0RJUlMgPSBbJy91c3IvYmluJywgJy9iaW4nXTtcblxuY29uc3QgdG9vbHNEaXIgPSBta2R0ZW1wU3luYyhqb2luKHRtcGRpcigpLCAnb3B0aW1pemUtZTJlLXRvb2xzLScpKTtcbnN5bWxpbmtTeW5jKHByb2Nlc3MuZXhlY1BhdGgsIGpvaW4odG9vbHNEaXIsICdub2RlJykpO1xuc3ltbGlua1N5bmMoZXhlY0ZpbGVTeW5jKCcvdXNyL2Jpbi9lbnYnLCBbJ3doaWNoJywgJ2dpdCddLCB7IGVuY29kaW5nOiAndXRmOCcgfSkudHJpbSgpLCBqb2luKHRvb2xzRGlyLCAnZ2l0JykpO1xucHJvY2Vzcy5vbignZXhpdCcsICgpID0+IHJtU3luYyh0b29sc0RpciwgeyByZWN1cnNpdmU6IHRydWUsIGZvcmNlOiB0cnVlIH0pKTtcbi8vIEEgdGVzdCB3b3JrZXIgaXMgc3RvcHBlZCB3aXRob3V0IGFuICdleGl0JyBldmVudCwgc28gdGhlIGxpbmUgYWJvdmUgYWxvbmUgbGVmdCBvbmUgZm9sZGVyIHBlciB0ZXN0IGZpbGUgYmVoaW5kXG4vLyAodGhvdXNhbmRzIGluIHRoZSBzeXN0ZW0gdGVtcCBmb2xkZXIsIDIwMjYtMTItMDYpLiBUaGlzIG1vZHVsZSBpcyBsb2FkZWQgb25jZSBwZXIgdGVzdCBmaWxlOiByZW1vdmUgaXQgd2hlbiB0aGF0IGZpbGUgZW5kcy5cbmFmdGVyQWxsKCgpID0+IHJtU3luYyh0b29sc0RpciwgeyByZWN1cnNpdmU6IHRydWUsIGZvcmNlOiB0cnVlIH0pKTtcblxuLyoqXG4gKjogYC0teWVzYCBubyBsb25nZXIgYXBwcm92ZXMgQUkgcnVucywgYW5kIHRoZSBFMkUgY2hpbGQgaGFzIG5vIHRlcm1pbmFsIHRvIGFuc3dlciBcInlcIiBpbi4gQW4gYXJndW1lbnQgZXF1YWwgdG9cbiAqIEFQUFJPVkVEIGlzIHJlbW92ZWQgYW5kIHJlcGxhY2VkIGJ5IGEgcHJlbG9hZCB0aGF0IHNldHMgbWFpbi50cydzIHRlc3Qgc2VhbSBgYXBwcm92ZUluVGVybWluYWxgLCBhcyBhIHVzZXIgdHlwaW5nXG4gKiBcInlcIiBhdCB0aGUgY29uZmlybWF0aW9uIHdvdWxkLiBNZXJnZXMgaW50byB0aGUgc2VhbSBvYmplY3QsIHNvIGl0IGNvbWJpbmVzIHdpdGggYW5vdGhlciBwcmVsb2FkIChnaXRUaW1lb3V0TXMpLlxuICovXG5leHBvcnQgY29uc3QgQVBQUk9WRUQgPSAnPGUyZTogYXBwcm92ZWQgaW4gYSB0ZXJtaW5hbD4nO1xuY29uc3QgYXBwcm92ZVByZWxvYWQgPSBqb2luKHRvb2xzRGlyLCAnYXBwcm92ZS1pbi10ZXJtaW5hbC5tanMnKTtcbndyaXRlRmlsZVN5bmMoYXBwcm92ZVByZWxvYWQsIFwiY29uc3QgayA9IFN5bWJvbC5mb3IoJ2NyYWZ0aGFsbC1vcHRpbWl6ZS50ZXN0Lm5vZGUtZGVwcy1vcHRpb25zJyk7XFxuZ2xvYmFsVGhpc1trXSA9IHsgLi4uKGdsb2JhbFRoaXNba10gPz8ge30pLCBhcHByb3ZlSW5UZXJtaW5hbDogdHJ1ZSB9O1xcblwiKTtcbmNvbnN0IHdpdGhBcHByb3ZhbCA9IChhcmdzOiByZWFkb25seSBzdHJpbmdbXSwgbm9kZUFyZ3M6IHJlYWRvbmx5IHN0cmluZ1tdID0gW10pOiB7IGFyZ3M6IHN0cmluZ1tdOyBub2RlQXJnczogc3RyaW5nW10gfSA9PlxuICBhcmdzLmluY2x1ZGVzKEFQUFJPVkVEKSA/IHsgYXJnczogYXJncy5maWx0ZXIoKGEpID0+IGEgIT09IEFQUFJPVkVEKSwgbm9kZUFyZ3M6IFsuLi5ub2RlQXJncywgJy0taW1wb3J0JywgcGF0aFRvRmlsZVVSTChhcHByb3ZlUHJlbG9hZCkuaHJlZl0gfSA6IHsgYXJnczogWy4uLmFyZ3NdLCBub2RlQXJnczogWy4uLm5vZGVBcmdzXSB9O1xuXG4vKiogUmVhbCBwYXRocyBvZiB0aGUgc3R1YiBgY2xhdWRlYCBzY3JpcHRzIHRoaXMgdGVzdCBmaWxlIHdyb3RlOyB0aGUgb25seSBgY2xhdWRlYCBhbiBFMkUgUEFUSCBtYXkgcmVzb2x2ZSB0by4gKi9cbmNvbnN0IHN0dWJzID0gbmV3IFNldDxzdHJpbmc+KCk7XG5cbi8qKiBXcml0ZXMgYW4gZXhlY3V0YWJsZSBzdHViIGBjbGF1ZGVgIGludG8gYGJpbkRpcmAgYW5kIHJlZ2lzdGVycyBpdCBhcyBhbGxvd2VkLiBSZXR1cm5zIGl0cyBwYXRoLiAqL1xuZXhwb3J0IGZ1bmN0aW9uIHdyaXRlU3R1YkNsYXVkZShiaW5EaXI6IHN0cmluZywgc291cmNlOiBzdHJpbmcpOiBzdHJpbmcge1xuICBta2RpclN5bmMoYmluRGlyLCB7IHJlY3Vyc2l2ZTogdHJ1ZSB9KTtcbiAgY29uc3QgZmlsZSA9IGpvaW4oYmluRGlyLCAnY2xhdWRlJyk7XG4gIHdyaXRlRmlsZVN5bmMoZmlsZSwgc291cmNlKTtcbiAgY2htb2RTeW5jKGZpbGUsIDBvNzU1KTtcbiAgc3R1YnMuYWRkKHJlYWxwYXRoU3luYyhmaWxlKSk7XG4gIHJldHVybiBmaWxlO1xufVxuXG4vKiogV2hhdCBgY2xhdWRlYCByZXNvbHZlcyB0byBvbiBgcGF0aGAgKFBPU0lYIGBjb21tYW5kIC12YCksIG9yIG51bGwgd2hlbiBpdCBpcyBub3QgZm91bmQuICovXG5leHBvcnQgZnVuY3Rpb24gcmVzb2x2ZUNsYXVkZShwYXRoOiBzdHJpbmcpOiBzdHJpbmcgfCBudWxsIHtcbiAgY29uc3QgciA9IHNwYXduU3luYygnL2Jpbi9zaCcsIFsnLWMnLCAnY29tbWFuZCAtdiBjbGF1ZGUnXSwgeyBlbnY6IHsgUEFUSDogcGF0aCB9LCBlbmNvZGluZzogJ3V0ZjgnIH0pO1xuICBjb25zdCBmb3VuZCA9IHIuc3Rkb3V0Py50cmltKCkgPz8gJyc7XG4gIHJldHVybiByLnN0YXR1cyA9PT0gMCAmJiBmb3VuZCAhPT0gJycgPyBmb3VuZCA6IG51bGw7XG59XG5cbi8qKiBUaHJvd3MgdW5sZXNzIGBjbGF1ZGVgIG9uIGBwYXRoYCBpcyBhIHJlZ2lzdGVyZWQgc3R1YiBvciBhYnNlbnQuICovXG5leHBvcnQgZnVuY3Rpb24gYXNzZXJ0Tm9SZWFsQ2xhdWRlKHBhdGg6IHN0cmluZyB8IHVuZGVmaW5lZCk6IHZvaWQge1xuICBpZiAoIXBhdGgpIHRocm93IG5ldyBFcnJvcignRTJFIGVudiBoYXMgbm8gUEFUSDsgYnVpbGQgaXQgd2l0aCBlMmVQYXRoKCknKTtcbiAgY29uc3QgZm91bmQgPSByZXNvbHZlQ2xhdWRlKHBhdGgpO1xuICBpZiAoZm91bmQgPT09IG51bGwpIHJldHVybjtcbiAgbGV0IHJlYWwgPSBmb3VuZDtcbiAgdHJ5IHtcbiAgICByZWFsID0gcmVhbHBhdGhTeW5jKGZvdW5kKTtcbiAgfSBjYXRjaCB7XG4gICAgLy8gdW5yZXNvbHZhYmxlOiBjb21wYXJlZCBhcyBnaXZlbiwgc28gaXQgaXMgcmVqZWN0ZWQgYmVsb3dcbiAgfVxuICBpZiAoIXN0dWJzLmhhcyhyZWFsKSkgdGhyb3cgbmV3IEVycm9yKGBFMkUgUEFUSCByZXNvbHZlcyBcXGBjbGF1ZGVcXGAgdG8gJHtmb3VuZH0sIHdoaWNoIGlzIG5vIHRlc3Qgc3R1YiDigJMgbm8gdGVzdCBtYXkgcnVuIHRoZSByZWFsIGNsYXVkZWApO1xufVxuXG4vKiogVGhlIEUyRSBQQVRIOiB0aGUgc3R1YiBmb2xkZXIgZmlyc3Qgd2hlbiBnaXZlbiwgdGhlbiBub2RlIGFuZCBnaXQsIHRoZW4gL3Vzci9iaW46L2Jpbi4gQ2hlY2tlZCBiZWZvcmUgcmV0dXJuLiAqL1xuZXhwb3J0IGZ1bmN0aW9uIGUyZVBhdGgoc3R1YkJpbkRpcj86IHN0cmluZyk6IHN0cmluZyB7XG4gIGNvbnN0IHBhdGggPSBbLi4uKHN0dWJCaW5EaXIgPyBbc3R1YkJpbkRpcl0gOiBbXSksIHRvb2xzRGlyLCAuLi5TWVNURU1fRElSU10uam9pbignOicpO1xuICBhc3NlcnROb1JlYWxDbGF1ZGUocGF0aCk7XG4gIHJldHVybiBwYXRoO1xufVxuXG5leHBvcnQgaW50ZXJmYWNlIFJ1bkNsaU9wdGlvbnMge1xuICBjd2Q6IHN0cmluZztcbiAgLyoqIFRoZSBjaGlsZCdzIHdob2xlIGVudmlyb25tZW50IChuZXZlciBpbmhlcml0ZWQpOyBpdHMgUEFUSCBtdXN0IGNvbWUgZnJvbSBlMmVQYXRoLiAqL1xuICBlbnY6IFJlY29yZDxzdHJpbmcsIHN0cmluZz47XG4gIHRpbWVvdXQ/OiBudW1iZXI7XG4gIGlucHV0Pzogc3RyaW5nO1xuICAvKiogbm9kZSBmbGFncyBiZWZvcmUgdGhlIGJ1bmRsZSAoZS5nLiBgLS1pbXBvcnQgPHNweT5gKS4gKi9cbiAgbm9kZUFyZ3M/OiBzdHJpbmdbXTtcbn1cblxuLyoqIFJ1bnMgdGhlIGJ1aWx0IENMSSB3aXRoIG5vZGUgYWZ0ZXIgY2hlY2tpbmcgdGhlIFBBVEggaXQgZ2V0cy4gVGhlIG9ubHkgcGxhY2UgYW4gRTJFIHNwYXducyB0aGUgYmluYXJ5LiAqL1xuZXhwb3J0IGZ1bmN0aW9uIHJ1bkNsaShhcmdzOiByZWFkb25seSBzdHJpbmdbXSwgb3B0aW9uczogUnVuQ2xpT3B0aW9ucyk6IFNwYXduU3luY1JldHVybnM8c3RyaW5nPiB7XG4gIGFzc2VydE5vUmVhbENsYXVkZShvcHRpb25zLmVudi5QQVRIKTtcbiAgY29uc3QgcnVuID0gd2l0aEFwcHJvdmFsKGFyZ3MsIG9wdGlvbnMubm9kZUFyZ3MpO1xuICByZXR1cm4gc3Bhd25TeW5jKHByb2Nlc3MuZXhlY1BhdGgsIFsuLi5ydW4ubm9kZUFyZ3MsIEJVTkRMRSwgLi4ucnVuLmFyZ3NdLCB7XG4gICAgY3dkOiBvcHRpb25zLmN3ZCxcbiAgICBlbnY6IG9wdGlvbnMuZW52LFxuICAgIGlucHV0OiBvcHRpb25zLmlucHV0LFxuICAgIGVuY29kaW5nOiAndXRmOCcsXG4gICAgdGltZW91dDogb3B0aW9ucy50aW1lb3V0ID8/IDEyMF8wMDAsXG4gIH0pO1xufVxuXG4vKiogbnBtJ3Mgb3duIGVudHJ5IHNjcmlwdHMgbmV4dCB0byB0aGUgcnVubmluZyBub2RlIChgPHByZWZpeD4vbGliL25vZGVfbW9kdWxlcy9ucG0vYmluL2ApLCBydW4gd2l0aCBub2RlIGRpcmVjdGx5IHNvXG4gKiB0aGUgbm9kZSBmb2xkZXIg4oCTIHdoaWNoIG1heSBob2xkIGEgcmVhbCBgY2xhdWRlYCDigJMgbmV2ZXIgZ29lcyBvbiBhIFBBVEguICovXG5jb25zdCBOUE1fQklOID0gam9pbihwcm9jZXNzLmV4ZWNQYXRoLCAnLi4nLCAnLi4nLCAnbGliJywgJ25vZGVfbW9kdWxlcycsICducG0nLCAnYmluJyk7XG5cbi8qKlxuICogUnVucyBgbnBtYCBvciBgbnB4YCAoUjEtMDQgcGFja2FnZSBFMkU6IGBucG0gcGFja2AsIGluc3RhbGwgb2YgdGhlIHRhcmJhbGwsIGBucHggY3JhZnRoYWxsLW9wdGltaXplYCkgYWZ0ZXIgdGhlXG4gKiBzYW1lIFBBVEggY2hlY2sgYXMgcnVuQ2xpLiBUaGUgZW52IGlzIHRoZSBjaGlsZCdzIHdob2xlIGVudmlyb25tZW50OyBnaXZlIGl0IGEgY2xlYW4gSE9NRSBhbmQgbnBtIGNhY2hlLlxuICovXG5leHBvcnQgZnVuY3Rpb24gcnVuTnBtKHRvb2w6ICducG0nIHwgJ25weCcsIGFyZ3M6IHJlYWRvbmx5IHN0cmluZ1tdLCBvcHRpb25zOiBSdW5DbGlPcHRpb25zKTogU3Bhd25TeW5jUmV0dXJuczxzdHJpbmc+IHtcbiAgYXNzZXJ0Tm9SZWFsQ2xhdWRlKG9wdGlvbnMuZW52LlBBVEgpO1xuICByZXR1cm4gc3Bhd25TeW5jKHByb2Nlc3MuZXhlY1BhdGgsIFtqb2luKE5QTV9CSU4sIGAke3Rvb2x9LWNsaS5qc2ApLCAuLi5hcmdzXSwge1xuICAgIGN3ZDogb3B0aW9ucy5jd2QsXG4gICAgZW52OiBvcHRpb25zLmVudixcbiAgICBpbnB1dDogb3B0aW9ucy5pbnB1dCxcbiAgICBlbmNvZGluZzogJ3V0ZjgnLFxuICAgIHRpbWVvdXQ6IG9wdGlvbnMudGltZW91dCA/PyAxMjBfMDAwLFxuICB9KTtcbn1cblxuLyoqXG4gKiBTdGFydHMgdGhlIGJ1aWx0IENMSSB3aXRob3V0IHdhaXRpbmcsIGluIGl0cyBvd24gcHJvY2VzcyBncm91cCwgYWZ0ZXIgdGhlIHNhbWUgUEFUSCBjaGVjay4gQSB0ZXN0IHNlbmRzXG4gKiBgcHJvY2Vzcy5raWxsKC1jaGlsZC5waWQsICdTSUdJTlQnKWAgdG8gdGhlIGdyb3VwLCB3aGljaCBpcyB3aGF0IEN0cmwtQyBpbiBhIHRlcm1pbmFsIGRvZXM6IHRoZSBDTEkgYW5kIGl0cyBydW5uaW5nXG4gKiBjaGlsZCAodGhlIHN0dWIgYGNsYXVkZWApIGJvdGggZ2V0IHRoZSBzaWduYWwuXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiBzcGF3bkNsaShhcmdzOiByZWFkb25seSBzdHJpbmdbXSwgb3B0aW9uczogT21pdDxSdW5DbGlPcHRpb25zLCAndGltZW91dCcgfCAnaW5wdXQnPik6IENoaWxkUHJvY2VzcyB7XG4gIGFzc2VydE5vUmVhbENsYXVkZShvcHRpb25zLmVudi5QQVRIKTtcbiAgY29uc3QgcnVuID0gd2l0aEFwcHJvdmFsKGFyZ3MsIG9wdGlvbnMubm9kZUFyZ3MpO1xuICByZXR1cm4gc3Bhd24ocHJvY2Vzcy5leGVjUGF0aCwgWy4uLnJ1bi5ub2RlQXJncywgQlVORExFLCAuLi5ydW4uYXJnc10sIHsgY3dkOiBvcHRpb25zLmN3ZCwgZW52OiBvcHRpb25zLmVudiwgZGV0YWNoZWQ6IHRydWUsIHN0ZGlvOiBbJ2lnbm9yZScsICdwaXBlJywgJ3BpcGUnXSB9KTtcbn1cblxuLyoqXG4gKiBSdW5zIG9uZSBzaGVsbCBjb21tYW5kIGxpbmUgd2l0aCAvYmluL3NoIGFmdGVyIHRoZSBzYW1lIFBBVEggY2hlY2sgKFIxLTAyKTogdGhlIHBsdWdpbiBFMkUgcnVucyB0aGVcbiAqIGAhYC1saW5lcyBhbmQgdGhlIGNvbmZpcm0gY29tbWFuZCBvZiB0aGUgcGx1Z2luJ3Mgc2xhc2ggY29tbWFuZHMgYXMgQ2xhdWRlIENvZGUgd291bGQsIHdpdGggYCR7Q0xBVURFX1BMVUdJTl9ST09UfWBcbiAqIGFuZCBgJEFSR1VNRU5UU2AgYWxyZWFkeSBzdWJzdGl0dXRlZC4gYG5vZGVgIGluIHRoZSBsaW5lIHJlc29sdmVzIHRvIHRoZSBwcml2YXRlIG5vZGUgc3ltbGluayBvZiBlMmVQYXRoLlxuICovXG5leHBvcnQgZnVuY3Rpb24gcnVuU2hlbGwobGluZTogc3RyaW5nLCBvcHRpb25zOiBSdW5DbGlPcHRpb25zKTogU3Bhd25TeW5jUmV0dXJuczxzdHJpbmc+IHtcbiAgYXNzZXJ0Tm9SZWFsQ2xhdWRlKG9wdGlvbnMuZW52LlBBVEgpO1xuICByZXR1cm4gc3Bhd25TeW5jKCcvYmluL3NoJywgWyctYycsIGxpbmVdLCB7XG4gICAgY3dkOiBvcHRpb25zLmN3ZCxcbiAgICBlbnY6IG9wdGlvbnMuZW52LFxuICAgIGlucHV0OiBvcHRpb25zLmlucHV0LFxuICAgIGVuY29kaW5nOiAndXRmOCcsXG4gICAgdGltZW91dDogb3B0aW9ucy50aW1lb3V0ID8/IDEyMF8wMDAsXG4gIH0pO1xufVxuIl0sImZpbGUiOiIvdGVzdC9lMmUtcGF0aC50cyJ9
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9wcml2YXRlL3Zhci9mb2xkZXJzLzh5L3M2NXA4ZGxqMGczXzg2eXdfMXlxMGM5YzAwMDBnbi9UL2NyYWZ0aGFsbC10cmFpbi1MbURjS1Mvb3B0aW1pemUtZXhwb3J0L2FwcHMvb3B0aW1pemUvdGVzdC9lMmUtcGF0aC50cyIseyJ1cmxzIjoiNSIsImlkcyI6IjYifSxbIjciLCI4IiwiOSIsIjEwIiwiMTEiLCIxMiJdLFtdLFsiMTIiXSx7fSwibm9kZTpjaGlsZF9wcm9jZXNzIiwibm9kZTpmcyIsIm5vZGU6b3MiLCJub2RlOnBhdGgiLCJub2RlOnVybCIsIi9AZnMvcHJpdmF0ZS92YXIvZm9sZGVycy84eS9zNjVwOGRsajBnM184Nnl3XzF5cTBjOWMwMDAwZ24vVC9jcmFmdGhhbGwtdHJhaW4tTG1EY0tTL29wdGltaXplLWV4cG9ydC9ub2RlX21vZHVsZXMvdml0ZXN0L2Rpc3QvaW5kZXguanMiXQ==

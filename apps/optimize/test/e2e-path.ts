@@ -9,6 +9,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { afterAll } from 'vitest';
 
 export const BUNDLE = join(import.meta.dirname, '..', 'dist', 'crafthall-optimize.mjs');
 
@@ -19,6 +20,9 @@ const toolsDir = mkdtempSync(join(tmpdir(), 'optimize-e2e-tools-'));
 symlinkSync(process.execPath, join(toolsDir, 'node'));
 symlinkSync(execFileSync('/usr/bin/env', ['which', 'git'], { encoding: 'utf8' }).trim(), join(toolsDir, 'git'));
 process.on('exit', () => rmSync(toolsDir, { recursive: true, force: true }));
+// A test worker is stopped without an 'exit' event, so the line above alone left one folder per test file behind
+// (thousands in the system temp folder, 2026-12-06). This module is loaded once per test file: remove it when that file ends.
+afterAll(() => rmSync(toolsDir, { recursive: true, force: true }));
 
 /**
  *: `--yes` no longer approves AI runs, and the E2E child has no terminal to answer "y" in. An argument equal to
